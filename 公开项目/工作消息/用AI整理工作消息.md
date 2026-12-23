@@ -67,6 +67,6 @@
 
 换成自己的聊天记录时，只取任务相关的几句，把真名换成固定代称，保留日期、发言人和先后顺序。
 
-不想手动编号，可以[下载消息整理助手](https://github.com/chengying-ai/community/releases/latest)，在电脑上打开 HTML 文件，点「试用示例」即可生成上面前两段的完整内容。工具在本地整理文本，复制给 AI 后再由你核对结果。
+不想手动编号，可以[下载消息整理助手](https://github.com/chengying-ai/community/releases/tag/v1.0.0)，在电脑上打开 HTML 文件，点「试用示例」即可生成上面前两段的完整内容。工具在本地整理文本，复制给 AI 后再由你核对结果。
 
-[项目广场](./项目广场.md) · [返回承影社区](./README.md)
+[项目广场](../README.md) · [返回承影社区](../../README.md)

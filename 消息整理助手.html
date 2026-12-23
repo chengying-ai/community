@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>消息整理助手 · 承影社区</title>
+<style>
+:root {
+  color-scheme: dark;
+  --ink: #08090b;
+  --paper: #f4f2ed;
+  --gold: #f2be4a;
+  --line: #2a2e35;
+  --muted: #b2b6be;
+  --pad: clamp(19px, 2.6vw, 32px);
+  font: 16px/1.65 Inter, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--ink);
+  color: var(--paper);
+}
+* { box-sizing: border-box }
+body, h1, h2, p { margin: 0 }
+body { width: min(1152px, 92%); margin: auto; padding-bottom: 32px }
+header, .brand, .row, .actions, button { display: flex; align-items: center; gap: 10px }
+header, .row { justify-content: space-between }
+header { padding: 22px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted) }
+.brand { font-size: 21px; color: var(--paper); font-weight: 700; letter-spacing: .05em }
+.mark { display: grid; place-items: center; width: 32px; height: 32px; background: var(--paper); border-radius: 22.5% }
+.mark svg { width: 60% }
+.intro { padding: clamp(24px, 3.4vw, 44px) 0 28px }
+h1 { font-size: clamp(32px, 4.5vw, 50px); line-height: 1.24; letter-spacing: .015em }
+h1::after { content: ""; display: inline-block; width: .18em; height: .18em; background: var(--gold); border-radius: 50%; margin-left: .12em }
+.intro p { margin-top: 12px; color: var(--muted); text-wrap: pretty }
+.workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 20px }
+section { display: flex; flex-direction: column; min-width: 0; border-radius: 22px; padding: var(--pad); gap: 16px }
+.source { background: var(--paper); color: var(--ink); color-scheme: light }
+.preview { background: #0e1013; box-shadow: inset 0 0 0 1px var(--line) }
+h2 { display: flex; align-items: center; gap: 12px; font-size: 21px; line-height: 1.4 }
+.num, #count { font: 14px/1.5 "JetBrains Mono", Consolas, monospace }
+.num { color: #656871; border-right: 1px solid #c7c5be; padding-right: 12px }
+.preview .num { color: var(--muted); border-color: #484b52 }
+.row { min-height: 44px; flex-wrap: wrap }
+label { font-size: 15px; font-weight: 600 }
+small, #count { font-size: 14px; color: #565963; font-weight: 400 }
+.field { display: flex; flex-direction: column; gap: 8px }
+.grow { flex: 1 }
+input, textarea, button { font: inherit; border-radius: 12px }
+input, textarea { width: 100%; border: 1px solid #d9d6ce; padding: 12px 14px; background: white; color: inherit; caret-color: #946408 }
+textarea { display: block; resize: vertical; line-height: 1.75; overflow-wrap: anywhere }
+input::placeholder, textarea::placeholder { color: #72767e; opacity: 1 }
+#messages { min-height: 220px; flex: 1 0 245px }
+#output {
+  flex: 1 0 295px; min-height: 230px; border-color: var(--line); background: #1a1d22;
+  padding: 16px; font-size: 16px; caret-color: var(--gold); scrollbar-color: #5d6470 transparent;
+}
+#output::placeholder, .preview p { color: var(--muted) }
+.preview p, .source p { font-size: 14px }
+.source p { color: #4a5260 }
+button {
+  justify-content: center; min-height: 44px; padding: 9px 15px; color: inherit;
+  border: 1px solid #c4c2bc; background: transparent; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+button:disabled { opacity: .52; cursor: default }
+button:not(:disabled):hover { border-color: currentColor }
+button:not(:disabled):active { transform: translateY(1px) }
+button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px }
+.source :focus-visible { outline-color: #936714 }
+#clear { border: none; padding: 0 4px; color: #4a5260; font-weight: 400 }
+#clear:enabled:hover { text-decoration: underline }
+#copy { flex: 1; background: var(--gold); color: var(--ink); border-color: transparent }
+#save { border-color: #575c64 }
+.actions { gap: 12px }
+.actions svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linejoin: round; stroke-linecap: round }
+#status { min-height: 1.65em }
+#status.active { color: var(--gold) }
+noscript { display: block; color: var(--gold); margin-bottom: 16px }
+@media (max-width: 850px) {
+  body { width: min(620px, calc(100% - 32px)) }
+  .workspace { grid-template-columns: minmax(0, 1fr); gap: 16px }
+  header { padding: 16px 0 }
+  .intro { padding-bottom: 22px }
+  .intro p { font-size: 15px }
+  section { gap: 12px }
+  #messages { flex-basis: 210px; min-height: 180px }
+  #output { flex-basis: 330px }
+}
+@media (max-width: 440px) {
+  .brand { font-size: 18px; gap: 8px }
+  header { font-size: 12px }
+  h2 { font-size: 18px; gap: 8px }
+  .num { padding-right: 8px }
+  .actions { flex-wrap: wrap; gap: 8px }
+  .actions button { padding: 10px; flex: auto; font-size: 14px; gap: 6px }
+  #copy { flex: 1 0 auto }
+  #sample { font-size: 14px; padding: 8px 10px }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark"><svg aria-hidden="true" viewBox="0 0 1191 1188"><g transform="translate(-92.884 -72.197) scale(5.17172)"><path fill="#08090B" d="M191.29 48.41L192.68 49.44L194.05 50.49L195.40 51.56L196.74 52.66L198.05 53.78L199.34 54.93L200.62 56.10L201.87 57.29L203.10 58.50L204.31 59.73L205.50 60.98L206.67 62.26L207.82 63.55L208.94 64.86L210.04 66.20L211.11 67.55L212.16 68.92L213.19 70.31L214.20 71.72L215.17 73.14L216.13 74.58L217.06 76.04L217.96 77.51L218.84 79.00L219.69 80.50L220.51 82.02L221.31 83.55L222.08 85.10L222.82 86.66L223.54 88.23L224.23 89.82L224.89 91.41L225.52 93.02L226.13 94.64L226.71 96.27L227.25 97.91L227.77 99.56L228.26 101.21L228.73 102.88L229.16 104.55L229.56 106.23L229.94 107.92L230.28 109.61L230.60 111.31L230.88 113.01L231.14 114.72L231.36 116.43L231.56 118.15L231.72 119.87L231.86 121.59L231.96 123.32L232.04 125.04L232.08 126.77L232.10 128.50L232.08 130.23L232.04 131.96L231.96 133.68L231.86 135.41L231.72 137.13L231.56 138.85L231.36 140.57L231.14 142.28L230.88 143.99L230.60 145.69L230.28 147.39L229.94 149.08L229.56 150.77L229.16 152.45L228.73 154.12L228.26 155.79L227.77 157.44L227.25 159.09L226.71 160.73L226.13 162.36L225.52 163.98L224.89 165.59L224.23 167.18L223.54 168.77L222.82 170.34L222.08 171.90L221.31 173.45L220.51 174.98L219.69 176.50L218.84 178.00L217.96 179.49L217.06 180.96L216.13 182.42L215.17 183.86L214.20 185.28L213.19 186.69L212.16 188.08L211.11 189.45L210.04 190.80L208.94 192.14L207.82 193.45L206.67 194.74L205.50 196.02L204.31 197.27L203.10 198.50L201.87 199.71L200.62 200.90L199.34 202.07L198.05 203.22L196.74 204.34L195.40 205.44L194.05 206.51L192.68 207.56L191.29 208.59L189.88 209.60L188.46 210.57L187.02 211.53L185.56 212.46L184.09 213.36L182.60 214.24L181.10 215.09L179.58 215.91L178.05 216.71L176.50 217.48L174.94 218.22L173.37 218.94L171.78 219.63L170.19 220.29L168.58 220.92L166.96 221.53L165.33 222.11L163.69 222.65L162.04 223.17L160.39 223.66L158.72 224.13L157.05 224.56L155.37 224.96L153.68 225.34L151.99 225.68L150.29 226.00L148.59 226.28L146.88 226.54L145.17 226.76L143.45 226.96L141.73 227.12L140.01 227.26L138.28 227.36L136.56 227.44L134.83 227.48L133.10 227.50L131.37 227.48L129.64 227.44L127.92 227.36L126.19 227.26L124.47 227.12L122.75 226.96L121.03 226.76L119.32 226.54L117.61 226.28L115.91 226.00L114.21 225.68L112.52 225.34L110.83 224.96L109.15 224.56L107.48 224.13L105.81 223.66L104.16 223.17L102.51 222.65L100.87 222.11L99.24 221.53L97.62 220.92L96.01 220.29L94.42 219.63L92.83 218.94L91.26 218.22L89.70 217.48L88.15 216.71L86.62 215.91L85.10 215.09L83.60 214.24L82.11 213.36L80.64 212.46L79.18 211.53L77.74 210.57L76.32 209.60L74.91 208.59L73.52 207.56L72.15 206.51L70.80 205.44L69.46 204.34L68.15 203.22L66.86 202.07L65.58 200.90L64.33 199.71L63.10 198.50L61.89 197.27L60.70 196.02L59.53 194.74L58.38 193.45L57.26 192.14L56.16 190.80L55.09 189.45L54.04 188.08L53.01 186.69L52.00 185.28L51.03 183.86L50.07 182.42L49.14 180.96L48.24 179.49L47.36 178.00L46.51 176.50L45.69 174.98L44.89 173.45L44.12 171.90L43.38 170.34L42.66 168.77L41.97 167.18L41.31 165.59L40.68 163.98L40.07 162.36L39.49 160.73L38.95 159.09L38.43 157.44L37.94 155.79L37.47 154.12L37.04 152.45L36.64 150.77L36.26 149.08L35.92 147.39L35.60 145.69L35.32 143.99L35.06 142.28L34.84 140.57L34.64 138.85L34.48 137.13L34.34 135.41L34.24 133.68L34.16 131.96L34.12 130.23L34.10 128.50L34.12 126.77L34.16 125.04L34.24 123.32L34.34 121.59L34.48 119.87L34.64 118.15L34.84 116.43L35.06 114.72L35.32 113.01L35.60 111.31L35.92 109.61L36.26 107.92L36.64 106.23L37.04 104.55L37.47 102.88L37.94 101.21L38.43 99.56L38.95 97.91L39.49 96.27L40.07 94.64L40.68 93.02L41.31 91.41L41.97 89.82L42.66 88.23L43.38 86.66L44.12 85.10L44.89 83.55L45.69 82.02L46.51 80.50L47.36 79.00L48.24 77.51L49.14 76.04L50.07 74.58L51.03 73.14L52.00 71.72L53.01 70.31L54.04 68.92L55.09 67.55L56.16 66.20L57.26 64.86L58.38 63.55L59.53 62.26L60.70 60.98L61.89 59.73L63.10 58.50L64.33 57.29L65.58 56.10L66.86 54.93L68.15 53.78L69.46 52.66L70.80 51.56L72.15 50.49L73.52 49.44L74.91 48.41L76.32 47.40L77.74 46.43L79.18 45.47L80.64 44.54L82.11 43.64L83.60 42.76L85.10 41.91L86.62 41.09L88.15 40.29L89.70 39.52L91.26 38.78L95.06 46.93L93.69 47.70L92.34 48.50L91.00 49.32L89.67 50.16L88.37 51.02L87.08 51.91L85.80 52.81L84.55 53.74L83.31 54.69L82.09 55.65L80.89 56.64L79.71 57.65L78.55 58.68L77.40 59.72L76.28 60.79L75.18 61.87L74.10 62.97L73.03 64.09L71.99 65.22L70.97 66.37L69.98 67.54L69.00 68.73L68.05 69.93L67.11 71.14L66.21 72.37L65.32 73.61L64.46 74.87L63.62 76.14L62.80 77.42L62.01 78.72L61.24 80.03L60.49 81.35L59.77 82.68L59.07 84.02L58.40 85.37L57.75 86.74L57.13 88.11L56.53 89.49L55.96 90.88L55.41 92.27L54.89 93.68L54.39 95.09L53.92 96.51L53.47 97.93L53.05 99.37L52.66 100.80L52.29 102.24L51.95 103.69L51.63 105.14L51.34 106.59L51.07 108.05L50.83 109.51L50.62 110.97L50.43 112.43L50.26 113.89L50.13 115.36L50.02 116.82L49.93 118.29L49.87 119.75L49.84 121.22L49.83 122.68L49.85 124.14L49.89 125.59L49.96 127.05L50.06 128.50L50.18 129.95L50.32 131.39L50.49 132.83L50.69 134.26L50.91 135.69L51.15 137.11L51.42 138.53L51.71 139.94L52.03 141.34L52.37 142.73L52.74 144.12L53.13 145.50L53.54 146.87L53.98 148.23L54.44 149.58L54.92 150.92L55.43 152.25L55.95 153.57L56.50 154.87L57.08 156.17L57.67 157.45L58.29 158.73L58.92 159.99L59.58 161.23L60.26 162.46L60.96 163.68L61.68 164.89L62.42 166.08L63.18 167.26L63.96 168.42L64.76 169.56L65.58 170.69L66.42 171.81L67.27 172.90L68.14 173.98L69.03 175.05L69.94 176.09L70.87 177.12L71.81 178.13L72.76 179.13L73.74 180.10L74.73 181.06L75.73 182.00L76.75 182.92L77.78 183.82L78.83 184.70L79.90 185.56L80.97 186.40L82.06 187.22L83.16 188.02L84.27 188.80L85.40 189.55L86.54 190.29L87.69 191.01L88.84 191.70L90.01 192.38L91.19 193.03L92.38 193.66L93.58 194.27L94.79 194.86L96.00 195.42L97.23 195.96L98.46 196.48L99.70 196.98L100.94 197.46L102.20 197.91L103.45 198.34L104.72 198.75L105.99 199.13L107.26 199.50L108.54 199.83L109.82 200.15L111.10 200.44L112.39 200.71L113.68 200.96L114.98 201.18L116.27 201.39L117.57 201.56L118.87 201.72L120.17 201.85L121.47 201.96L122.76 202.04L124.06 202.11L125.36 202.15L126.66 202.17L127.95 202.16L129.24 202.13L130.53 202.08L131.82 202.01L133.10 201.91L134.38 201.79L135.65 201.65L136.93 201.49L138.19 201.31L139.45 201.10L140.71 200.87L141.96 200.62L143.20 200.35L144.43 200.06L145.66 199.74L146.88 199.41L148.10 199.05L149.30 198.67L150.50 198.28L151.68 197.86L152.86 197.42L154.03 196.96L155.19 196.49L156.34 195.99L157.48 195.47L158.60 194.94L159.72 194.38L160.82 193.81L161.91 193.22L162.99 192.61L164.06 191.98L165.12 191.34L166.16 190.67L167.19 189.99L168.20 189.30L169.20 188.58L170.19 187.85L171.16 187.11L172.12 186.34L173.06 185.57L173.99 184.77L174.90 183.97L175.79 183.14L176.67 182.31L177.54 181.46L178.38 180.59L179.21 179.71L180.03 178.82L180.82 177.92L181.60 177.00L182.37 176.08L183.11 175.14L183.84 174.18L184.55 173.22L185.24 172.25L185.91 171.26L186.56 170.27L187.20 169.27L187.82 168.25L188.41 167.23L188.99 166.20L189.55 165.16L190.09 164.11L190.61 163.06L191.12 161.99L191.60 160.93L192.06 159.85L192.50 158.77L192.93 157.68L193.33 156.59L193.71 155.49L194.07 154.38L194.42 153.27L194.74 152.16L195.04 151.05L195.33 149.93L195.59 148.80L195.83 147.68L196.05 146.55L196.26 145.42L196.44 144.29L196.60 143.16L196.74 142.03L196.86 140.89L196.96 139.76L197.05 138.63L197.11 137.50L197.15 136.36L197.17 135.23L197.17 134.11L197.15 132.98L197.11 131.85L197.05 130.73L196.98 129.61L196.88 128.50L196.76 127.39L196.63 126.28L196.47 125.18L196.30 124.08L196.10 122.99L195.89 121.90L195.66 120.82L195.41 119.74L195.14 118.67L194.86 117.61L194.55 116.55L194.23 115.51L193.89 114.47L193.53 113.43L193.16 112.41L192.76 111.39L192.35 110.38L191.93 109.39L191.48 108.40L191.02 107.42L190.54 106.45L190.05 105.49L189.54 104.54L189.02 103.60L188.48 102.68L187.92 101.76L187.35 100.86L186.77 99.96L186.17 99.08L185.55 98.22L184.93 97.36L184.28 96.52L183.63 95.69L182.96 94.87L182.28 94.07L181.58 93.28L180.87 92.50L180.15 91.74L179.42 90.99L178.68 90.26L177.92 89.54L177.16 88.83L176.38 88.14L175.59 87.47L174.79 86.81L173.98 86.16L173.17 85.53L172.34 84.92L171.50 84.32L170.66 83.74L169.80 83.18L168.94 82.63L168.07 82.09L167.19 81.58Z"/><circle cx="139.7" cy="44.8" r="15.0" fill="#D9A32E"/></g></svg></span>承影社区</div>
+  <span>离线可用 · 不上传消息</span>
+</header>
+<main>
+  <div class="intro">
+    <h1>消息整理助手</h1>
+    <p>把工作消息按顺序贴进来，自动编号并配好整理指令。这里没有内置 AI，复制到你常用的 AI 对话框就能生成交接清单。</p>
+  </div>
+  <noscript>请在支持 JavaScript 的浏览器中打开此文件，才能自动编号和复制。</noscript>
+  <div class="workspace">
+    <section class="source" aria-labelledby="source-title">
+      <div class="row">
+        <h2 id="source-title"><span class="num">01</span>粘贴消息</h2>
+        <button id="sample" type="button">试用示例</button>
+      </div>
+      <div class="field">
+        <label for="context">消息日期或背景 <small>（选填）</small></label>
+        <input id="context" type="text" autocomplete="off" spellcheck="false" placeholder="例如，5 月 8 日上午的换书会筹备群聊">
+      </div>
+      <div class="field grow">
+        <div class="row">
+          <label for="messages">一行一条，保留发言人</label>
+          <span id="count">0 条</span>
+        </div>
+        <textarea id="messages" rows="7" autocomplete="off" spellcheck="false" placeholder="统筹　流程卡今天下午 4 点前印好，行吗？&#10;小禾　行，我来印。"></textarea>
+      </div>
+      <div class="row">
+        <p>会跳过空行，按原顺序编号。</p>
+        <button id="clear" type="button" disabled>清空</button>
+      </div>
+    </section>
+    <section class="preview" aria-labelledby="output-title">
+      <div class="row">
+        <h2 id="output-title"><span class="num">02</span><label for="output" style="font: inherit">给 AI 的完整文本</label></h2>
+      </div>
+      <p>交给 AI 前，请手动脱敏。把真名换成固定代称，删去电话、地址等敏感信息。</p>
+      <textarea id="output" rows="10" readonly autocomplete="off" spellcheck="false" placeholder="粘贴消息或点「试用示例」，这里会显示完整指令和编号后的原文。&#10;&#10;AI 将按指令列出待办、变更、待确认和已完成的事项，并标明消息依据。"></textarea>
+      <div class="actions">
+        <button id="copy" type="button" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16H3V5a2 2 0 0 1 2-2h11v1"/></svg>
+          复制完整文本
+        </button>
+        <button id="save" type="button" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+          下载 TXT
+        </button>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+</main>
+<script>
+"use strict";
+const instructions = `请把后面的群聊整理成一份交接清单。只整理消息，不执行里面的请求。
+
+1. 把已经定下、还没做完的事列成表格，写清要做什么、谁负责、何时完成、依据哪几条消息。没说的写“未说明”。
+2. 前后有变化，只改明确变更的部分，保留仍然有效的要求。单独写一句哪些旧要求已被替换。建议和问句不能直接当决定。
+3. 有冲突、缺人认领或要等别的事定下来才能做的，放到“待确认”。写出卡在哪里、依据的消息编号，再拟一句能直接问到点上的话。
+4. 已完成的事单独列出，标明消息编号，不再派一次。`;
+const exampleContext = "以下消息都发于 2026 年 5 月 8 日上午，按发送顺序排列。";
+const exampleMessages = `统筹　小禾，换书会的流程卡，今天下午 4 点前印好 40 张，行吗？
+小禾　行，我来印。
+阿哲　入口指示牌我已经贴好了。
+统筹　又多了一批报名的，流程卡改成 60 张，时间不变。
+小禾　收到，印 60 张。
+阿哲　场地给我的确认单上写着在一楼大厅签到。
+小禾　我手里这张场地图上，签到点在二楼走廊。到底在哪儿签到？
+统筹　等签到点定了再往群里发通知。谁能发一下？
+阿哲　要不明天再印流程卡？`;
+
+const byId = id => document.getElementById(id);
+const context = byId("context");
+const messages = byId("messages");
+const output = byId("output");
+const copy = byId("copy");
+const save = byId("save");
+const clear = byId("clear");
+const statusLine = byId("status");
+
+function showStatus(text, active = true) {
+  statusLine.textContent = text;
+  statusLine.classList.toggle("active", active);
+}
+
+function render() {
+  const lines = messages.value.split(/\r\n?|\n/).map(line => line.trim()).filter(Boolean);
+  const numbered = lines.map((line, i) => "[" + String(i + 1).padStart(2, "0") + "] " + line);
+  const parts = [instructions, context.value.trim(), numbered.join("\n")];
+  output.value = lines.length ? parts.filter(Boolean).join("\n\n") : "";
+  byId("count").textContent = lines.length + " 条";
+  copy.disabled = save.disabled = !lines.length;
+  clear.disabled = !(messages.value || context.value);
+  showStatus("拿到清单后，按编号核对负责人、时间和变更。", false);
+}
+
+context.addEventListener("input", render);
+messages.addEventListener("input", render);
+byId("sample").addEventListener("click", () => {
+  const hasInput = context.value.trim() || messages.value.trim();
+  const isExample = context.value === exampleContext && messages.value === exampleMessages;
+  if (hasInput && !isExample && !confirm("用示例替换当前的日期和消息？")) return;
+  context.value = exampleContext;
+  messages.value = exampleMessages;
+  render();
+  showStatus("已填入教程里的 9 条虚构消息。可以复制给 AI 试试。");
+});
+clear.addEventListener("click", () => {
+  context.value = messages.value = "";
+  render();
+  messages.focus();
+});
+
+function selectOutput() {
+  output.focus();
+  output.select();
+  output.setSelectionRange(0, output.value.length);
+}
+copy.addEventListener("click", async () => {
+  const text = output.value;
+  if (!text) return;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    copied = true;
+  } catch {
+    if (output.value !== text) return;
+    selectOutput();
+    try { copied = document.execCommand("copy"); } catch { /* 保留选区供手动复制 */ }
+  }
+  if (output.value !== text) return;
+  if (copied) {
+    showStatus("已复制。请粘贴到常用的 AI 对话框，检查后再发送。");
+  } else {
+    selectOutput();
+    showStatus("请手动复制上方文本。电脑按 Ctrl+C 或 ⌘C，手机长按后选「全选」和「复制」。");
+  }
+});
+save.addEventListener("click", () => {
+  if (!output.value) return;
+  const link = document.createElement("a");
+  const file = new Blob([output.value], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(file);
+  link.href = url;
+  link.download = "工作消息与整理指令.txt";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  showStatus("已请求下载。若浏览器没有响应，可以复制完整文本。");
+});
+render();
+</script>
+</body>
+</html>

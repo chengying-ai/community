@@ -1,0 +1,8 @@
+/构建结果/
+*.cybak
+*.pdb
+*.log
+*.exe
+*.dll
+*.tmp
+*.json

@@ -102,6 +102,7 @@ namespace Chengying
             RowDefinitions.Add(new RowDefinition());
             RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
+            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var heading = new Grid();
             var logo = new Image { Width = 36, Height = 36, Margin = new Thickness(0, 0, 12, 0) };
             using (var source = Assembly.GetExecutingAssembly().GetManifestResourceStream("logo.png"))
@@ -190,13 +191,13 @@ namespace Chengying
             {
                 double inset = Math.Round(Math.Min(ActualWidth * .087, (ActualWidth - 318) / 2));
                 double side = Math.Max(12, inset);
-                double h = Math.Max(620, ActualHeight);
+                double h = Math.Max(420, ActualHeight-235);
                 heading.Margin = new Thickness(side, 0, side, 0);
-                heading.Height = Math.Round(h * .11);
-                dial.Margin = new Thickness(side, h * .029, side, h * .035);
-                footer.Margin = new Thickness(side, 0, side, Math.Round(h * .054));
-                divider.Margin = new Thickness(0, h * .026, 0, h * .026);
-                note.Visibility = ActualHeight < 680 ? Visibility.Collapsed : Visibility.Visible;
+                heading.Height = Math.Max(57,Math.Round(h * .11));
+                dial.Margin = new Thickness(side, 4, side, 6);
+                footer.Margin = new Thickness(side, 0, side, 10);
+                divider.Margin = new Thickness(0, h * .018, 0, h * .018);
+                note.Visibility = Visibility.Collapsed;
                 title.FontSize = ActualWidth < 460 ? 16 : 17;
                 for (int n = 0; n < 4; n++) data[n].FontSize = Math.Max(20, Math.Min(30, ActualWidth * .047));
             };
@@ -291,14 +292,14 @@ namespace Chengying
         }
 
         public void Update(bool enabled, TimeSpan elapsed, string version, bool connected,
-            double? cpu, double? gpu3d, double? gpuEncode, double? privateMb)
+            double? cpu, double? gpu3d, double? gpuEncode, double? privateMb, string detail=null)
         {
             if (elapsed < TimeSpan.Zero) elapsed = TimeSpan.Zero;
             scale.SetActive(enabled);
             powerSymbol.Stroke = enabled ? Gold : Muted;
-            verb.Text = enabled ? "暂停优化" : "开启优化";
+            verb.Text = detail=="仅管理 AI" ? "完整模式" : enabled ? "暂停优化" : "开启优化";
             AutomationProperties.SetName(power, verb.Text);
-            state.Text = !enabled ? "未开启" : connected ? "运行中" : "等待连接";
+            state.Text = detail=="仅管理 AI"?detail:!enabled ? "已暂停" : connected ? (detail??"运行中") : "等待伴侣";
             state.Foreground = led.Fill = enabled ? Gold : Muted;
             timer.Text = String.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}:{2:00}",
                 (long)elapsed.TotalHours, elapsed.Minutes, elapsed.Seconds);

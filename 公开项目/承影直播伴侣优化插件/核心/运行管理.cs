@@ -24,25 +24,55 @@ namespace Chengying
         public double? Gpu3DPercent { get; internal set; }
         public double? GpuEncodePercent { get; internal set; }
         public string Status { get; internal set; }
+        public LiveStatus Live { get; internal set; }
     }
 
     // 单线程使用。只跟踪本次会话做过的变更，不写注册表、不申请管理员权限。
     public sealed class MateRuntime : IDisposable
     {
         public string Version { get; private set; }
+        public string Build { get; private set; }
         public string LauncherPath { get; private set; }
         public bool AutoMinimize { get; set; }
         public bool RestoreOnExit { get; set; }
         public bool LowerHelpers { get; set; }
         public string GameExe { get; set; }
         public bool CanControl { get; private set; }
+        internal MateFrame LastFrame { get; private set; }
+        internal bool WindowOwned { get { return owned != null; } }
+        readonly TaskRoleIndex roleIndex = new TaskRoleIndex();
+        readonly LiveMonitor liveMonitor = new LiveMonitor();
+        public IReadOnlyDictionary<int,string> Roles { get { return roleIndex.Resolve(this); } }
+        public bool? AiRequested { get { roleIndex.Resolve(this); return roleIndex.AiRequested; } }
+        internal bool IsVerified(TrackedProcess p)
+        {
+            var windows = host as WindowsMateHost;
+            TrackedProcess current;
+            return !disposed && CanControl && windows != null && p != null && LastFrame != null &&
+                LastFrame.Processes.TryGetValue(p.Pid, out current) && current.Born == p.Born &&
+                String.Equals(current.Path, p.Path, StringComparison.OrdinalIgnoreCase) && windows.Verify(p);
+        }
+
+        internal bool TryAutoShow(MateWindow expected, bool hide)
+        {
+            CheckActive();
+            if (!CanControl || LastFrame == null || expected == null || LastFrame.Window == null ||
+                !expected.Matches(LastFrame.Window) || (hide && LastFrame.Window.Iconic) ||
+                (!hide && (owned == null || !owned.Matches(expected))) || !host.Show(expected, hide))
+                return false;
+            owned = hide ? expected : null;
+            automatic = false;
+            return true;
+        }
 
         readonly IMateHost host;
         readonly List<TrackedProcess> lowered = new List<TrackedProcess>();
-        Dictionary<int,TrackedProcess> previous = new Dictionary<int,TrackedProcess>();
+        Dictionary<int,TrackedProcess> previous;
+        readonly HashSet<int> stable = new HashSet<int>();
         long last;
         MateWindow owned;
-        bool automatic, suppressed, disposed;
+        bool automatic, suppressed, disposed, lastGameForeground;
+        string lastGame;
 
         public MateRuntime(string launcherPath)
         {
@@ -51,6 +81,7 @@ namespace Chengying
             var windows = new WindowsMateHost(LauncherPath);
             host = windows;
             Version = windows.Version;
+            Build = windows.Build;
             CanControl = Version == "13.6.2";
             RestoreOnExit = true;
         }
@@ -76,39 +107,64 @@ namespace Chengying
             return name + ".exe";
         }
 
-        public RuntimeSnapshot Tick()
+        public RuntimeSnapshot Tick() { return Tick(true); }
+
+        // 托盘模式仍执行窗口和辅助任务策略，切回桌面后重新建立采样基线。
+        public RuntimeSnapshot Tick(bool collectMetrics)
         {
             CheckActive();
-            MateFrame frame = host.Read(GameName(GameExe));
+            string game = GameName(GameExe);
+            MateFrame frame = host.Read(game, collectMetrics);
+            LastFrame = frame;
+            if (!String.Equals(game, lastGame, StringComparison.OrdinalIgnoreCase))
+            {
+                lastGame = game;
+                lastGameForeground = false;
+                suppressed = false;
+            }
+            if (frame.ForegroundKnown) lastGameForeground = frame.Game;
             var s = new RuntimeSnapshot {
                 Running = frame.Processes.Count != 0, ProcessCount = frame.Processes.Count,
                 HasWindow = frame.Window != null, Minimized = frame.Window != null && frame.Window.Iconic,
-                GameForeground = frame.Game, Status = frame.Error
+                GameForeground = lastGameForeground, Status = frame.Error
             };
-            long cpu = 0;
-            bool comparable = false;
-            var stable = new HashSet<int>();
-            foreach (var p in frame.Processes.Values)
+            if (CanControl && s.Running && !String.IsNullOrEmpty(LauncherPath))
+                s.Live = frame.Live = liveMonitor.Poll(frame, LauncherPath, CanControl);
+            if (collectMetrics && s.Running)
             {
-                s.PrivateMb += p.PrivateBytes / 1048576.0;
-                TrackedProcess old;
-                if (!previous.TryGetValue(p.Pid, out old) || old.Born != p.Born || p.Cpu < old.Cpu) continue;
-                cpu += p.Cpu - old.Cpu;
-                comparable = true;
-                stable.Add(p.Pid);
+                long cpu = 0;
+                stable.Clear();
+                foreach (var p in frame.Processes.Values)
+                {
+                    s.PrivateMb += p.PrivateBytes < 0 ? Double.NaN : p.PrivateBytes / 1048576.0;
+                    TrackedProcess old;
+                    if (previous == null || !previous.TryGetValue(p.Pid, out old) ||
+                        old.Born != p.Born || p.Cpu < old.Cpu) continue;
+                    cpu += p.Cpu - old.Cpu;
+                    stable.Add(p.Pid);
+                }
+                if (stable.Count != 0 && frame.Time > last)
+                    s.CpuPercent = Math.Min(100, cpu * 100.0 / (frame.Time - last) / Environment.ProcessorCount);
+                last = frame.Time;
+                previous = frame.Processes;
+                host.SampleGpu(stable, s);
             }
-            if (comparable && frame.Time > last)
-                s.CpuPercent = Math.Min(100, cpu * 100.0 / (frame.Time - last) / Environment.ProcessorCount);
-            last = frame.Time;
-            previous = frame.Processes;
-            host.SampleGpu(stable, s);
+            else
+            {
+                if (!collectMetrics) s.PrivateMb = Double.NaN;
+                if (previous != null) host.ResetGpu();
+                previous = null;
+            }
 
             int failures = ReleasePriorities(!LowerHelpers || !CanControl || !s.Running ? null : frame);
+            bool helperFound = false;
             if (CanControl && LowerHelpers)
             {
                 foreach (var p in frame.Processes.Values)
                 {
-                    if (!p.Auxiliary || lowered.Exists(q => q.Pid == p.Pid && q.Born == p.Born)) continue;
+                    if (!p.Auxiliary) continue;
+                    helperFound = true;
+                    if (lowered.Exists(q => q.Pid == p.Pid && q.Born == p.Born)) continue;
                     var result = host.ChangePriority(p, true);
                     if (result == ChangeResult.Changed) lowered.Add(p);
                     if (result == ChangeResult.Failed) failures++;
@@ -116,19 +172,21 @@ namespace Chengying
             }
             s.LoweredCount = lowered.Count;
 
-            bool shouldMinimize = CanControl && AutoMinimize && frame.Game;
-            if (!shouldMinimize) suppressed = false;
+            // 全屏切换时系统可能暂时没有前台窗口。未知状态不能视作用户切出了游戏。
+            bool watching = CanControl && AutoMinimize && game.Length != 0;
+            bool shouldMinimize = watching && frame.ForegroundKnown && frame.Game;
+            bool shouldRestore = !watching || (RestoreOnExit && frame.ForegroundKnown && !frame.Game);
+            if (!watching || (frame.ForegroundKnown && !frame.Game)) suppressed = false;
             var w = frame.Window;
             if (owned != null && w != null && owned.Matches(w) && !w.Iconic)
             {
                 // 用户自己展开，或系统没有接受上一次请求。本次游戏期间不再强行收起。
-                suppressed = shouldMinimize;
+                suppressed = watching && (!frame.ForegroundKnown || frame.Game);
                 owned = null;
             }
             if (owned != null && (!s.Running && String.IsNullOrEmpty(frame.Error) ||
                 w != null && !owned.Matches(w))) owned = null;
-            bool shouldRestore = RestoreOnExit || !AutoMinimize || GameName(GameExe).Length == 0;
-            if (!shouldMinimize && shouldRestore && automatic && owned != null && w != null)
+            if (shouldRestore && automatic && owned != null && w != null)
             {
                 if (host.Show(owned, false)) { owned = null; s.Status = "已请求还原直播伴侣。"; }
                 else s.Status = "还原窗口未成功，可手动还原。";
@@ -140,8 +198,15 @@ namespace Chengying
             }
             if (String.IsNullOrEmpty(s.Status))
                 s.Status = !CanControl ? "当前版本仅监测" : !s.Running ? "等待直播伴侣启动" :
-                    !s.HasWindow ? "已识别进程，未确认主窗口" : s.Minimized ? "伴侣窗口已收起" : "伴侣窗口已展开";
+                    !s.HasWindow ? "已识别进程，未确认主窗口" :
+                    AutoMinimize && !watching ? "未指定游戏，无法自动收起" :
+                    watching && !frame.ForegroundKnown ? "前台程序待确认，保持窗口状态" :
+                    shouldMinimize && suppressed && !s.Minimized ? "本次暂不自动收起" :
+                    watching && !frame.Game && !s.Minimized ? "等待目标游戏切到前台" :
+                    s.Minimized ? "伴侣窗口已收起" : "伴侣窗口已展开";
             if (failures != 0) s.Status += " · 部分辅助任务调度失败";
+            else if (CanControl && LowerHelpers && s.Running && s.LoweredCount == 0)
+                s.Status += helperFound ? " · 辅助任务无需调整" : " · 暂无可调度的检测或统计任务";
             return s;
         }
 
@@ -153,7 +218,7 @@ namespace Chengying
         {
             CheckActive();
             if (!CanControl) return "当前版本仅支持监测。";
-            var frame = host.Read(GameName(GameExe));
+            var frame = host.Read(GameName(GameExe), false);
             var w = frame.Window;
             if (w == null) return String.IsNullOrEmpty(frame.Error) ? "未找到可确认的直播伴侣主窗口。" : frame.Error;
             bool minimize = request ?? !w.Iconic;
@@ -188,7 +253,7 @@ namespace Chengying
             if (!CanControl) return "当前版本仅支持监测。";
             string game = GameName(GameExe);
             if (game.Length == 0) return "请先指定游戏进程，以便检查前台状态。";
-            var frame = host.Read(game);
+            var frame = host.Read(game, false);
             string blocked = TrimBlock(frame);
             if (blocked != null) return blocked;
             int candidates = 0, changed = 0;
@@ -240,11 +305,12 @@ namespace Chengying
     internal enum ChangeResult { Unchanged, Changed, Failed }
     internal interface IMateHost : IDisposable
     {
-        MateFrame Read(string game);
+        MateFrame Read(string game, bool collectMetrics);
         ChangeResult ChangePriority(TrackedProcess p, bool lower);
         bool Trim(TrackedProcess p, MateWindow expected, string game);
         bool Show(MateWindow window, bool minimize);
         void SampleGpu(HashSet<int> stablePids, RuntimeSnapshot snapshot);
+        void ResetGpu();
     }
     internal sealed class TrackedProcess
     {
@@ -270,6 +336,8 @@ namespace Chengying
         public MateWindow Window;
         public bool Game, ForegroundKnown, MediaPresent;
         public int ForegroundPid;
+        public string ForegroundExe;
+        public LiveStatus Live;
         public string Error;
     }
 
@@ -430,10 +498,19 @@ namespace Chengying
             Modules + @"electron-systeminfo\exe\bin\arm64\systeminfo.exe"
         };
         public string Version { get; private set; }
+        public string Build { get; private set; }
         readonly string folder, main, publisher;
         readonly Stopwatch clock = Stopwatch.StartNew();
         readonly MateGpu gpu = new MateGpu();
         readonly Dictionary<string,long> trusted = new Dictionary<string,long>(Eq);
+        struct Relation { public int Pid, Parent; }
+        // 复用紧凑的 PID 关系表，避免每轮为全机进程复制名字、构造字典和子列表。
+        readonly List<Relation> links = new List<Relation>(512);
+        readonly List<int> matches = new List<int>();
+        static readonly int EntrySize = Marshal.SizeOf(typeof(Entry));
+        static readonly int PidOffset = Marshal.OffsetOf(typeof(Entry), "Id").ToInt32();
+        static readonly int ParentOffset = Marshal.OffsetOf(typeof(Entry), "Parent").ToInt32();
+        static readonly int NameOffset = Marshal.OffsetOf(typeof(Entry), "Image").ToInt32();
 
         public WindowsMateHost(string launcher)
         {
@@ -448,7 +525,8 @@ namespace Chengying
             if (settings == null || !settings.TryGetValue("cur_path", out current) ||
                 !Regex.IsMatch(current as string ?? "", @"\A[0-9]+(?:\.[0-9]+){2,4}\z"))
                 throw new InvalidDataException("启动器没有有效的当前版本目录。");
-            folder = Path.Combine(root, (string)current) + Path.DirectorySeparatorChar;
+            Build = (string)current;
+            folder = Path.Combine(root, Build) + Path.DirectorySeparatorChar;
             main = Path.Combine(folder, MainName);
             if (!File.Exists(main)) throw new FileNotFoundException("当前版本的直播伴侣主程序不存在。");
             FileVersionInfo info = FileVersionInfo.GetVersionInfo(main);
@@ -474,103 +552,137 @@ namespace Chengying
             catch (IOException) { return false; }
             catch (UnauthorizedAccessException) { return false; }
         }
+        internal bool Verify(TrackedProcess p)
+        {
+            if (String.IsNullOrEmpty(p.Path) || (!p.Path.StartsWith(folder, StringComparison.OrdinalIgnoreCase)
+                && !TaskRoleIndex.IsModelPath(p.Path))) return false;
+            using (var h = OpenProcess(0x1000, false, p.Pid))
+                return SameProcess(h, p) && IsTrusted(p.Path);
+        }
 
         // 双重校验：本次登录会话内的主程序绝对路径，以及属于它的同版本子进程树。
-        public MateFrame Read(string game)
+        public MateFrame Read(string game, bool collectMetrics)
         {
             var frame = new MateFrame { Time = clock.Elapsed.Ticks };
-            var processes = new List<Entry>();
-            using (var snap = CreateToolhelp32Snapshot(2, 0))
-            {
-                var entry = new Entry { Size = (uint)Marshal.SizeOf(typeof(Entry)) };
-                if (snap.IsInvalid || !Process32FirstW(snap, ref entry))
-                {
-                    frame.Error = "暂时无法读取进程列表";
-                    return frame;
-                }
-                do { processes.Add(entry); } while (Process32NextW(snap, ref entry));
-                if (Marshal.GetLastWin32Error() != 18) // ERROR_NO_MORE_FILES
-                {
-                    frame.Error = "未能完整读取进程列表";
-                    return frame;
-                }
-            }
             int foreground;
             GetWindowThreadProcessId(GetForegroundWindow(), out foreground);
+            matches.Clear();
+            links.Clear();
+            using (var snap = CreateToolhelp32Snapshot(2, 0))
+            {
+                IntPtr entry = Marshal.AllocHGlobal(EntrySize);
+                try
+                {
+                    Marshal.WriteInt32(entry, EntrySize);
+                    if (snap.IsInvalid || !Process32FirstW(snap, entry))
+                    {
+                        frame.Error = "暂时无法读取进程列表";
+                        return frame;
+                    }
+                    IntPtr image = IntPtr.Add(entry, NameOffset);
+                    do
+                    {
+                        int pid = Marshal.ReadInt32(entry, PidOffset);
+                        links.Add(new Relation { Pid = pid, Parent = Marshal.ReadInt32(entry, ParentOffset) });
+                        char first = (char)Marshal.ReadInt16(image);
+                        if (pid != foreground && first != '直' && first != 'M' && first != 'm') continue;
+                        string name = Marshal.PtrToStringUni(image);
+                        if (Eq.Equals(name, MainName)) matches.Add(pid);
+                        // 只要发现媒体服务就拒绝手动回收，哪怕服务归属尚未核实。
+                        if (Eq.Equals(name, "MediaSDK_Server.exe")) frame.MediaPresent = true;
+                        if (foreground > 0 && pid == foreground && !String.IsNullOrWhiteSpace(name))
+                        {
+                            frame.ForegroundKnown = true;
+                            frame.ForegroundPid = pid;
+                            frame.ForegroundExe = name;
+                            frame.Game = Eq.Equals(name, game);
+                        }
+                    } while (Process32NextW(snap, entry));
+                    if (Marshal.GetLastWin32Error() != 18) // ERROR_NO_MORE_FILES
+                    {
+                        frame.Error = "未能完整读取进程列表";
+                        return frame;
+                    }
+                }
+                finally { Marshal.FreeHGlobal(entry); }
+            }
+            if (matches.Count == 0) return frame;
             uint session;
             if (!ProcessIdToSessionId(GetCurrentProcessId(), out session))
             {
                 frame.Error = "暂时无法核实当前桌面会话";
                 return frame;
             }
-            var windows = new Dictionary<int,TrackedProcess>();
-            var children = new Dictionary<int,List<int>>();
-            var pending = new Queue<TrackedProcess>();
-            foreach (var e in processes)
+            foreach (int pid in matches)
             {
-                // 枚举中只要见到音视频服务就拒绝回收，哪怕服务归属尚未核实。
-                if (Eq.Equals(e.Image, "MediaSDK_Server.exe")) frame.MediaPresent = true;
-                if (foreground > 0 && e.Id == foreground && !String.IsNullOrWhiteSpace(e.Image))
-                {
-                    frame.ForegroundKnown = true;
-                    frame.ForegroundPid = foreground;
-                    frame.Game = Eq.Equals(e.Image, game);
-                }
-                List<int> siblings;
-                if (!children.TryGetValue(e.Parent, out siblings)) children.Add(e.Parent, siblings = new List<int>());
-                siblings.Add(e.Id);
-                if (!Eq.Equals(e.Image, MainName)) continue;
                 uint id;
-                if (!ProcessIdToSessionId(e.Id, out id) || id != session) continue;
-                var root = Inspect(e.Id, true);
-                if (root == null) continue;
-                windows.Add(e.Id, root);
-                frame.Processes.Add(e.Id, root);
-                pending.Enqueue(root);
+                if (!ProcessIdToSessionId(pid, out id) || id != session) continue;
+                var root = Inspect(pid, true, collectMetrics);
+                if (root != null) frame.Processes.Add(pid, root);
             }
-            while (pending.Count > 0)
+            if (frame.Processes.Count == 0)
             {
-                var parent = pending.Dequeue();
-                List<int> childIds;
-                if (!children.TryGetValue(parent.Pid, out childIds)) continue;
-                foreach (int pid in childIds)
-                {
-                    if (frame.Processes.ContainsKey(pid)) continue;
-                    var child = Inspect(pid, false);
-                    if (child == null || child.Born < parent.Born) continue;
-                    frame.Processes.Add(pid, child);
-                    pending.Enqueue(child);
-                }
+                frame.Error = "未能核实同名进程的安装路径、签名或会话";
+                return frame;
             }
-            if (windows.Count == 0) return frame;
+            // 进程快照不保证父进程排在子进程之前。只对已确认的分支查询进程句柄。
+            bool added;
+            do
+            {
+                added = false;
+                for (int i = 0; i < links.Count; i++)
+                {
+                    var pair = links[i];
+                    TrackedProcess parent;
+                    if (!frame.Processes.TryGetValue(pair.Parent, out parent) || frame.Processes.ContainsKey(pair.Pid)) continue;
+                    links[i] = new Relation();
+                    var child = Inspect(pair.Pid, false, collectMetrics);
+                    if (child == null || child.Born < parent.Born) continue;
+                    frame.Processes.Add(pair.Pid, child);
+                    added = true;
+                }
+            } while (added);
             bool duplicate = false;
             EnumWindows(delegate(IntPtr handle, IntPtr unused) {
                 int pid;
                 GetWindowThreadProcessId(handle, out pid);
                 TrackedProcess owner;
-                if (!windows.TryGetValue(pid, out owner) || !IsHome(handle)) return true;
+                if (!frame.Processes.TryGetValue(pid, out owner) || !Eq.Equals(owner.Path, main) || !IsHome(handle)) return true;
                 if (frame.Window != null) { duplicate = true; return false; }
                 frame.Window = new MateWindow { Process = owner, Handle = handle, Iconic = IsIconic(handle) };
                 return true;
             }, IntPtr.Zero);
             if (duplicate) { frame.Window = null; frame.Error = "发现多个候选主窗口，已暂停窗口操作"; }
+            int current;
+            if (GetWindowThreadProcessId(GetForegroundWindow(), out current) == 0 || current != foreground)
+            {
+                frame.ForegroundKnown = frame.Game = false;
+                frame.ForegroundPid = 0;
+                frame.ForegroundExe = null;
+            }
             return frame;
         }
 
-        TrackedProcess Inspect(int pid, bool root)
+        TrackedProcess Inspect(int pid, bool root, bool collectMetrics)
         {
             using (var h = OpenProcess(0x1000, false, pid))
             {
                 if (h.IsInvalid) return null;
                 string path = ImagePath(h);
-                if (path == null || (root ? !Eq.Equals(path, main) : !path.StartsWith(folder, StringComparison.OrdinalIgnoreCase))) return null;
-                if (root && !IsTrusted(path)) return null;
+                if (path == null) return null;
+                bool packaged = path.StartsWith(folder, StringComparison.OrdinalIgnoreCase);
+                if (root ? !Eq.Equals(path, main) : !packaged && !TaskRoleIndex.IsModelPath(path)) return null;
+                if ((root || !packaged) && !IsTrusted(path)) return null;
                 long born, exit, kernel, user;
                 if (!IsRunning(h) || !GetProcessTimes(h, out born, out exit, out kernel, out user)) return null;
-                var mem = new Memory { Size = (uint)Marshal.SizeOf(typeof(Memory)) };
-                if (!K32GetProcessMemoryInfo(h, ref mem, mem.Size)) return null;
-                return new TrackedProcess { Pid = pid, Born = born, Path = path, Cpu = kernel + user,
-                    PrivateBytes = (long)mem.PrivateUsage.ToUInt64(), Auxiliary = !root && Auxiliary.Contains(path.Substring(folder.Length)) };
+                var process = new TrackedProcess { Pid = pid, Born = born, Path = path, Cpu = kernel + user,
+                    PrivateBytes = -1, Auxiliary = !root && packaged && Auxiliary.Contains(path.Substring(folder.Length)) };
+                if (collectMetrics)
+                {
+                    var mem = new Memory { Size = (uint)Marshal.SizeOf(typeof(Memory)) };
+                    if (K32GetProcessMemoryInfo(h, ref mem, mem.Size)) process.PrivateBytes = (long)mem.PrivateUsage.ToUInt64();
+                }
+                return process;
             }
         }
 
@@ -618,7 +730,7 @@ namespace Chengying
             using (var h = OpenProcess(0x1000 | 0x0100, false, p.Pid))
             {
                 if (!SameProcess(h, p)) return false;
-                var frame = Read(game);
+                var frame = Read(game, false);
                 TrackedProcess fresh;
                 int foreground;
                 return MateRuntime.TrimBlock(frame) == null && expected.Matches(frame.Window) &&
@@ -644,16 +756,17 @@ namespace Chengying
                 if (!SameProcess(h, w.Process) || !Eq.Equals(main, w.Process.Path) || !IsTrusted(main) ||
                     !IsHome(w.Handle) || GetWindowThreadProcessId(w.Handle, out owner) == 0 ||
                     owner != w.Process.Pid) return false;
-                if (IsIconic(w.Handle) == minimize) return true;
+                // 还原可能紧跟异步收起请求，窗口未及变为最小化时仍需按顺序投递还原。
+                if (minimize && IsIconic(w.Handle)) return true;
                 // SW_SHOWMINNOACTIVE / SW_SHOWNOACTIVATE 均不夺取前台游戏焦点。
                 return ShowWindowAsync(w.Handle, minimize ? 7 : 4);
             }
         }
         public void SampleGpu(HashSet<int> stablePids, RuntimeSnapshot s)
         {
-            if (s.Running) gpu.Sample(stablePids, s);
-            else gpu.Dispose();
+            gpu.Sample(stablePids, s);
         }
+        public void ResetGpu() { gpu.Dispose(); }
         public void Dispose() { gpu.Dispose(); }
 
         [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
@@ -677,8 +790,8 @@ namespace Chengying
         [DllImport("kernel32.dll")] static extern int GetCurrentProcessId();
         [DllImport("kernel32.dll")] static extern bool ProcessIdToSessionId(int pid, out uint session);
         [DllImport("kernel32.dll")] static extern SafeFileHandle CreateToolhelp32Snapshot(uint flags, uint pid);
-        [DllImport("kernel32.dll", CharSet=CharSet.Unicode)] static extern bool Process32FirstW(SafeFileHandle h, ref Entry e);
-        [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern bool Process32NextW(SafeFileHandle h, ref Entry e);
+        [DllImport("kernel32.dll", CharSet=CharSet.Unicode)] static extern bool Process32FirstW(SafeFileHandle h, IntPtr e);
+        [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern bool Process32NextW(SafeFileHandle h, IntPtr e);
         [DllImport("kernel32.dll", SetLastError=true)] static extern SafeFileHandle OpenProcess(uint access, bool inherit, int pid);
         [DllImport("kernel32.dll", CharSet=CharSet.Unicode)] static extern bool QueryFullProcessImageNameW(SafeFileHandle h, uint flags, StringBuilder path, ref int size);
         [DllImport("kernel32.dll")] static extern bool GetProcessTimes(SafeFileHandle h, out long start, out long exit, out long kernel, out long user);

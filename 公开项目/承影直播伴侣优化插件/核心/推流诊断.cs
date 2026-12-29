@@ -10,19 +10,19 @@ namespace Chengying
     public static class StreamDiagnostics
     {
         const int TailLimit = 2 * 1024 * 1024;
-        const int LineLimit = 16384;
+        internal const int LineLimit = 16384;
 
         // 只接受带组件名的标志。例如声卡重新连接也会出现 Reconnecting。
-        static readonly Regex Display = Pattern(@"\[MsApi\]\s+SetDisplay index:\s*(\d{1,5})\s*,\s*show:\s*([01])\b");
-        static readonly Regex Result = Pattern(@"\[MsApi\]\s+SetDisplay res:\s*(-?[0-9]{1,10})\b");
-        static readonly Regex Dropped = Pattern(@"\[Plugins::SendCache::CheckDropVideoFrame\]\s+Dropped\s+([0-9]{1,10})\s+frames\b");
-        static readonly Regex Duration = Pattern(@"\bcached duration\s+([0-9]{1,10})\s*ms\b");
-        static readonly Regex Retry = Pattern(@"\[Plugins::TransferStream::Reconnect\][^\r\n]{0,300}\bwill connect\s+[0-9]{1,10}\s*ms later\b");
-        static readonly Regex PacketError = Pattern(@"\[TransferStream\] SendRtmpPacket Failed:\s*0x[0-9a-fA-F]{1,8}\b");
-        static readonly Regex Adjustment = Pattern(@"\bNetBitrateAdjustEvent direction -?[0-9]{1,10},\s*estBitrate -?[0-9]{1,10}\b");
-        static readonly Regex Codec = Pattern(@"\[(?:NV_ENC|VPL_ENC|AMF_ENC)\]\s+Failed to Encode\b|\[NV_ENC\]\s+Encode Serious Timeout\b");
+        internal static readonly Regex Display = Pattern(@"\[MsApi\]\s+SetDisplay index:\s*(\d{1,5})\s*,\s*show:\s*([01])\b");
+        internal static readonly Regex Result = Pattern(@"\[MsApi\]\s+SetDisplay res:\s*(-?[0-9]{1,10})\b");
+        internal static readonly Regex Dropped = Pattern(@"\[Plugins::SendCache::CheckDropVideoFrame\]\s+Dropped\s+([0-9]{1,10})\s+frames\b");
+        internal static readonly Regex Duration = Pattern(@"\bcached duration\s+([0-9]{1,10})\s*ms\b");
+        internal static readonly Regex Retry = Pattern(@"\[Plugins::TransferStream::Reconnect\][^\r\n]{0,300}\bwill connect\s+[0-9]{1,10}\s*ms later\b");
+        internal static readonly Regex PacketError = Pattern(@"\[TransferStream\] SendRtmpPacket Failed:\s*0x[0-9a-fA-F]{1,8}\b");
+        internal static readonly Regex Adjustment = Pattern(@"\bNetBitrateAdjustEvent direction -?[0-9]{1,10},\s*estBitrate (-?[0-9]{1,10})\b");
+        internal static readonly Regex Codec = Pattern(@"\[(?:NV_ENC|VPL_ENC|AMF_ENC)\]\s+Failed to Encode\b|\[NV_ENC\]\s+Encode Serious Timeout\b");
 
-        static Regex Pattern(string expression)
+        internal static Regex Pattern(string expression)
         {
             return new Regex(expression, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
         }

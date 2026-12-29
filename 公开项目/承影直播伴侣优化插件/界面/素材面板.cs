@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,8 +13,26 @@ namespace Chengying
     internal sealed partial class ControlDesk
     {
         string movie, result, widthText="640", heightText="360", fpsText="30";
-        bool mute, still=true, images;
+        string mediaError, mediaNotice;
+        bool mute, still=true, images, resultIsStill;
+        CancellationTokenSource mediaCancellation;
         readonly List<string> layers=new List<string>();
+
+        void CancelMedia()
+        {
+            if(mediaCancellation!=null && !mediaCancellation.IsCancellationRequested)
+                mediaCancellation.Cancel();
+        }
+
+        void ResetMedia()
+        {
+            // 正在处理时保留操作上下文。返回页面仍可取消同一个任务。
+            if(working)return;
+            movie=result=mediaError=mediaNotice=null;
+            widthText="640";heightText="360";fpsText="30";
+            mute=images=resultIsStill=false;still=true;
+            layers.Clear();
+        }
         TextBox Input(string text,string label,Action<string> save)
         {
             var t=new TextBox{Text=text,MaxLength=4,Width=88,Padding=new Thickness(8,8,5,8),BorderBrush=rule,
@@ -25,9 +44,23 @@ namespace Chengying
         void MediaPage()
         {
             Heading("素材工坊","生成独立文件，不替换原素材。相同文件名会自动编号。");
-            if(working){ Help("正在生成并核验副本。可以切换到其他页面。");return; }
+            if(working)
+            {
+                bool stopping=mediaCancellation!=null && mediaCancellation.IsCancellationRequested;
+                var cancel=Btn(stopping?"正在取消":"取消处理",()=>{CancelMedia();Navigate(3);});
+                cancel.IsEnabled=!stopping;
+                Row(stopping?"正在停止本次任务":"正在生成并核验副本",
+                    stopping?"等待工具退出并清理本次临时文件。":"可切换到其他页面，返回后可查看结果。",cancel,5,true);
+            }
+            if(!String.IsNullOrEmpty(mediaNotice))Help(mediaNotice);
+            if(!String.IsNullOrEmpty(mediaError))Row("上次处理未完成",mediaError);
+            if(result!=null)
+            {
+                Row("最近生成",result,Btn("打开目录",()=>OpenFolder(result)),5,true);
+                if(resultIsStill)Help("静帧 PNG 请作为图片添加到直播伴侣，不能直接替换场景里的视频。");
+            }
+            if(working)return;
             Actions(Btn("循环视频",()=>{images=false;Navigate(3);},!images),Btn("静态合图",()=>{images=true;Navigate(3);},images));
-            if(result!=null)Row("最近生成",result,null,5,true);
             if(images)
             {
                 Row("静态图层","按从底到顶的顺序添加相同尺寸的 PNG、JPG 或 BMP。",Btn("添加图层",()=>{
@@ -48,7 +81,7 @@ namespace Chengying
                     if(layers.Count<2){Info("请先添加至少两张图片。");return;}
                     var output=Folder("选择合图保存目录");
                     if(output==null)return;
-                    var list=layers.ToArray();Make(()=>MediaWorkshop.Merge(list,output));
+                    var list=layers.ToArray();StartMedia(token=>MediaWorkshop.Merge(list,output,token));
                 },true),Btn("清空图层",()=>{layers.Clear();Navigate(3);}));
                 return;
             }
@@ -62,8 +95,8 @@ namespace Chengying
                 Label("　高度　",14),Input(heightText,"最大高度",s=>heightText=s),
                 Label("　帧率上限　",14),Input(fpsText,"帧率上限",s=>fpsText=s)}) sizes.Children.Add(c);
             body.Children.Add(sizes);
-            Row("移除音轨","只对不需要声音的装饰启用。",Switch("移除音轨",mute,b=>mute=b));
-            Row("全程静止转为 PNG","保留声音时，只转换没有音轨的静止视频。",Switch("判静",still,b=>still=b));
+            Row("移除音轨","默认保留声音。仅在不需要声音时开启。",Switch("移除音轨",mute,b=>mute=b));
+            Row("全程静止转为 PNG","仅处理无声或已选择移除音轨的视频。PNG 需作为图片添加，要替换场景视频请关闭此项。",Switch("判静",still,b=>still=b));
             Actions(Btn("生成轻量副本",Generate,true),Btn("选择工具目录",()=>{
                 var path=Folder("选择 FFmpeg 或 ffprobe 所在目录");
                 if(path==null)return;
@@ -79,27 +112,55 @@ namespace Chengying
             int w,h,fps;
             if(!int.TryParse(widthText,out w)||!int.TryParse(heightText,out h)||!int.TryParse(fpsText,out fps)||
                 w<2||w>8192||h<2||h>8192||fps<1||fps>60)
-                throw new ArgumentException("宽高请填写 2 至 8192 的整数，帧率为 1 至 60。");
+                {Info("宽高请填写 2 至 8192 的整数，帧率为 1 至 60。");return;}
+            var problem=MediaWorkshop.CheckTools();
+            if(problem.Length>0){Info(problem);return;}
             var p=Folder("选择轻量副本保存目录");
             if(p==null)return;
-            Make(()=>MediaWorkshop.Optimize(movie,p,w,h,fps,mute,still));
+            string input=movie;
+            bool removeAudio=mute,convertStill=still;
+            StartMedia(token=>MediaWorkshop.Optimize(input,p,w,h,fps,removeAudio,convertStill,token));
         }
-        async void Make(Func<string> operation)
+        async void StartMedia(Func<CancellationToken,string> operation)
+        {
+            try { await Make(operation); }
+            catch(Exception ex)
+            {
+                mediaError=ex.Message;
+                if(current==3) Info(mediaError);
+            }
+        }
+        async Task Make(Func<CancellationToken,string> operation)
         {
             if(working)return;
-            working=true; result=null;
+            var cancellation=new CancellationTokenSource();
+            mediaCancellation=cancellation;
+            working=true;
+            bool video=!images;
             try
             {
                 Navigate(3);
-                result=await Task.Run(operation);
-                Info("已生成 "+result);
+                string generated=await Task.Run(()=>operation(cancellation.Token),cancellation.Token);
+                result=generated;
+                resultIsStill=video && String.Equals(Path.GetExtension(result),".png",StringComparison.OrdinalIgnoreCase);
+                mediaError=mediaNotice=null;
             }
-            catch(Exception ex){MessageBox.Show(this,ex.Message,"素材处理未完成");}
+            catch(OperationCanceledException)
+            {
+                mediaNotice="本次操作已取消。";
+            }
+            catch(Exception ex)
+            {
+                mediaNotice=null;
+                mediaError=ex.Message;
+            }
             finally
             {
+                mediaCancellation=null;
+                cancellation.Dispose();
                 working=false;
-                if(current==3)Navigate(3);
-                else if(result==null)Info("素材处理未完成。");
+                try { if(current==3)Navigate(3); }
+                finally { MediaFinished(); }
             }
         }
     }

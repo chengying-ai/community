@@ -16,7 +16,7 @@ using System.Reflection;
 [assembly: AssemblyTitle("承影直播伴侣优化插件")]
 [assembly: AssemblyProduct("承影直播伴侣优化插件")]
 [assembly: AssemblyCompany("承影社区")]
-[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
 
 namespace Chengying
 {
@@ -28,7 +28,8 @@ namespace Chengying
             bool first;
             using (var mutex = new Mutex(true, @"Local\Chengying.LiveMate.Desktop", out first))
             {
-                if (!first) { MessageBox.Show("插件已在运行，请从系统托盘打开。", ControlDesk.NameText); return; }
+                if (!first) { MessageBox.Show("已有控制台或轻量托盘正在运行。请双击托盘图标返回控制台，切换版本前请先退出旧版。", ControlDesk.NameText); return; }
+                RenderOptions.ProcessRenderMode=System.Windows.Interop.RenderMode.SoftwareOnly;
                 var app = new Application();
                 try { app.Run(new ControlDesk(false)); }
                 catch (Exception e) { MessageBox.Show(e.Message, ControlDesk.NameText); }
@@ -49,7 +50,7 @@ namespace Chengying
         readonly DispatcherTimer clock = new DispatcherTimer();
         readonly System.Diagnostics.Stopwatch elapsed = new System.Diagnostics.Stopwatch();
         readonly List<Button> tabs = new List<Button>();
-        readonly string[] pages = {"运行优化","伴侣设置","场景检查","素材工坊","还原"};
+        readonly string[] pages = {"首页","伴侣设置","场景检查","素材工坊","还原","连接设置","日志诊断","主程序优化","内存管理","直播保障","采集与素材","直播画质","伴侣功能","伴侣进程","游戏识别","直播详情","AI 状态","推流状态","窗口与游戏","使用说明","后台进程","回收记录"};
         readonly Brush ink = B("#15171A"), muted = B("#575E67"), surface = B("#F7F6F2"), rule = B("#DDDBD4");
         MateRuntime runtime;
         RuntimeSnapshot last;
@@ -67,8 +68,8 @@ namespace Chengying
         {
             testing=test;
             Title=NameText;
-            Width=Math.Min(1280,SystemParameters.WorkArea.Width * .94);
-            Height=Math.Min(800,SystemParameters.WorkArea.Height * .93);
+            Width=Math.Min(1220,SystemParameters.WorkArea.Width * .94);
+            Height=Math.Min(855,SystemParameters.WorkArea.Height * .93);
             MinWidth=Math.Min(990,SystemParameters.WorkArea.Width);
             MinHeight=Math.Min(600,SystemParameters.WorkArea.Height);
             WindowStartupLocation=WindowStartupLocation.CenterScreen;
@@ -79,48 +80,50 @@ namespace Chengying
             UseLayoutRounding=true;
             TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
             var grid=new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(42, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(58, GridUnitType.Star) });
-            panel=new Dashboard(()=>Safe(Toggle),()=>Safe(()=>Navigate(5)));
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(36, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(64, GridUnitType.Star) });
+            panel=new Dashboard(()=>Safe(Toggle),()=>Safe(()=>OpenChild(5)));
             grid.Children.Add(panel);
-            var main=new DockPanel { Margin=new Thickness(36,13,36,10) };
+            CreateMenu();
+            var main=new DockPanel { Margin=new Thickness(29,12,26,9) };
             Grid.SetColumn(main,1);
             grid.Children.Add(main);
-            var nav=new Grid();
-            for(int i=0;i<pages.Length;i++)
-            {
-                var index=i;
-                var tab=Btn(pages[i],()=>Navigate(index));
-                tab.FontSize=15; tab.Height=53; tab.Padding=new Thickness(2,0,2,0);
-                tab.Margin=new Thickness(0,0,8,0);
-                nav.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(i==4?.74:1,GridUnitType.Star) });
-                Grid.SetColumn(tab,i);
-                nav.Children.Add(tab); tabs.Add(tab);
-            }
-            var strip=new Border { Child=nav, BorderBrush=rule, BorderThickness=new Thickness(0,0,0,1) };
+            var strip=new Border { Child=Header(), BorderBrush=rule, BorderThickness=new Thickness(0,0,0,1),Padding=new Thickness(0,0,0,9) };
             DockPanel.SetDock(strip,Dock.Top); main.Children.Add(strip);
+            DockPanel.SetDock(pageTools,Dock.Top); main.Children.Add(pageTools);
+            PreviewKeyDown+=BackKey;
             feedback=Label("",13,false,muted);
             feedback.MaxHeight=65; feedback.TextTrimming=TextTrimming.CharacterEllipsis;
             feedback.Margin=new Thickness(3,6,0,2);
             DockPanel.SetDock(feedback,Dock.Bottom);main.Children.Add(feedback);
+            DockPanel.SetDock(waitBar,Dock.Bottom);main.Children.Add(waitBar);
+            DockPanel.SetDock(configActions,Dock.Bottom);main.Children.Add(configActions);
             scroll.VerticalScrollBarVisibility=ScrollBarVisibility.Auto;
             scroll.HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled;
             scroll.Content=body;
             body.Margin=new Thickness(2,0,7,4);
             main.Children.Add(scroll);
             Content=grid;
+            ReadOptions(null);
             if(!test)
             {
                 LoadPrefs();
                 Connect(launcher);
+                active=Enabled("已开启优化") && !OnlyAi && runtime!=null && runtime.CanControl && runtime.Build==MateConfig.Supported;
+                if(active)elapsed.Start();
                 clock.Interval=TimeSpan.FromSeconds(2);
-                clock.Tick+=(s,e)=>{if(IsVisible || active)Sample();};
-                Loaded+=(s,e)=>{ InitTray(); Sample(); clock.Start(); };
+                clock.Tick+=(s,e)=>{if(IsVisible || active)Sample();if(pending.Count>0)Safe(()=>CheckWaiting(DateTime.UtcNow,MateBusy()));};
+                Loaded+=(s,e)=>{
+                    InitTray();Safe(ResumeWaiting);Sample();clock.Start();
+                    if(tray!=null && Environment.GetCommandLineArgs().Skip(1).Contains("--tray"))WindowState=WindowState.Minimized;
+                };
                 StateChanged+=(s,e)=>{ if (WindowState==WindowState.Minimized && tray!=null) Hide(); };
-                Closing+=(s,e)=>{ if(working) {e.Cancel=true; Info("正在生成文件，请等待处理完成。");} };
+                Closing+=RequestClose;
             }
-            Closed+=(s,e)=>Shutdown();
+            var firstNotice=feedback.Text;
             Navigate(0);
+            if(!String.IsNullOrEmpty(firstNotice))Info(firstNotice);
+            Closed+=(s,e)=>Shutdown();
         }
 
         void InitTray()
@@ -131,6 +134,7 @@ namespace Chengying
             try
             {
                 trayIcon=System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
+                if(trayIcon==null)throw new InvalidOperationException();
                 tray=new Forms.NotifyIcon { Icon=trayIcon,Text=NameText,Visible=true };
                 var menu=new Forms.ContextMenuStrip();
                 menu.Items.Add("打开控制台",null,(s,e)=>OpenDesk());
@@ -140,7 +144,8 @@ namespace Chengying
                 tray.DoubleClick+=(s,e)=>OpenDesk();
             }
             catch { if (tray!=null) tray.Dispose(); tray=null; Info("托盘不可用，最小化后可从任务栏打开。"); }
-            SetShortcut(true);
+            SetShortcut(!Enabled("关闭快捷键"));
+            if(shortcut && current==0 && feedback.Text.StartsWith("设置好后"))Info("Ctrl + Shift + F10　收起或展开伴侣　　 Ctrl + Enter　应用本页更改");
         }
 
         void OpenDesk() { Show(); WindowState=WindowState.Normal; Activate(); Sample(); }
@@ -159,10 +164,13 @@ namespace Chengying
         void Shutdown()
         {
             clock.Stop();
-            if(source!=null) { SetShortcut(false); source.RemoveHook(Message); }
+            StopChanges();
+            scheduler.Dispose();guard.Dispose();
+            ResetCapture();ResetScene();
+            if(runtime!=null)runtime.Dispose();
+            if(source!=null && !source.IsDisposed) { SetShortcut(false); source.RemoveHook(Message); }
             if(tray!=null) {tray.Visible=false; if(tray.ContextMenuStrip!=null) tray.ContextMenuStrip.Dispose(); tray.Dispose();}
             if(trayIcon!=null)trayIcon.Dispose();
-            if(runtime!=null) runtime.Dispose();
         }
 
         static readonly string PrefFile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),NameText,"本机偏好.json");
@@ -174,6 +182,7 @@ namespace Chengying
                 {
                     var p=new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<Dictionary<string,string>>(File.ReadAllText(PrefFile));
                     p.TryGetValue("启动器",out launcher); p.TryGetValue("游戏",out game); p.TryGetValue("工具目录",out toolDir);
+                    ReadOptions(p);
                     if(!String.IsNullOrEmpty(toolDir) && Directory.Exists(toolDir)) MediaWorkshop.SetToolDirectory(toolDir);
                 }
             }
@@ -196,76 +205,85 @@ namespace Chengying
                 }
             }
         }
-        void SavePrefs()
-        {
-            if(testing)return;
-            Directory.CreateDirectory(Path.GetDirectoryName(PrefFile));
-            File.WriteAllText(PrefFile,new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(
-                new Dictionary<string,string>{{"启动器",launcher},{"游戏",game},{"工具目录",toolDir}}));
-        }
+        void SavePrefs(){SaveAll();}
         void Connect(string path)
         {
             if(String.IsNullOrWhiteSpace(path)) return;
             try
             {
                 var next=new MateRuntime(path);
+                StopChanges();
                 if(runtime!=null)runtime.Dispose();
                 runtime=next; launcher=next.LauncherPath; last=null; active=false; elapsed.Reset();
-                plan=null;
+                ResetConfig();ResetQuality();ResetFeatures();ResetCapture();
+                if(IsLoaded)options["已开启优化"]=false;
             }
             catch(Exception e) { Info(e.Message); }
         }
         void Sync()
         {
             if(runtime==null)return;
-            runtime.GameExe=game; runtime.AutoMinimize=active && automatic;
-            runtime.LowerHelpers=active && lower; runtime.RestoreOnExit=restore;
+            runtime.GameExe=game;runtime.AutoMinimize=false;runtime.LowerHelpers=false;
+            runtime.RestoreOnExit=Choice(ShowAfterGame);
+        }
+        void StopChanges()
+        {
+            WindowStop();MemoryStop();scheduler.Reset();guard.Reset();
         }
         void Sample()
         {
-            try { if(runtime!=null) { Sync(); last=runtime.Tick(); } }
-            catch(Exception ex){ last=null; Info("采样失败。"+ex.Message); }
+            if(testing){Refresh();return;}
+            try
+            {
+                if(runtime!=null){Sync();last=runtime.Tick(IsVisible && WindowState!=WindowState.Minimized);}
+                WindowTick();
+                if(active && !OnlyAi && runtime!=null && last!=null && last.Running && runtime.Build==MateConfig.Supported)
+                {
+                    var live=last.Live;
+                    scheduler.Tick(runtime,options,live!=null && live.PreviewKnown && live.PreviewClosed);
+                    guard.Tick(runtime,options,live,last.GameForeground);
+                }
+                else { scheduler.Reset();guard.Reset(); }
+                MemoryTick();
+            }
+            catch(Exception ex){last=null;StopChanges();Info("暂时读不到伴侣状态。"+ex.Message);}
             Refresh();
         }
         void Toggle()
         {
-            if(!active)
-            {
-                if(runtime==null){Navigate(5);Info("请先选择直播伴侣启动器。");return;}
-                if(!runtime.CanControl){Info("此版本仅支持监测。");return;}
-                if(!automatic && !lower){Navigate(0);Info("请打开至少一项运行优化。");return;}
-                if(automatic && String.IsNullOrEmpty(game)){Navigate(0);ChooseGame();if(String.IsNullOrEmpty(game))return;}
-            }
+            if(OnlyAi){SetAiOnly(false);return;}
+            if(!active && !testing && !options.Any(x=>x.Value && (Master.Concat(Helpers).Any(row=>row[0]==x.Key)||LiveGuard.Keys.Contains(x.Key)||x.Key==HideAtLive||x.Key==HideInGame||x.Key==HideDesk||x.Key==MemoryPolicy.Dynamic||x.Key.StartsWith("内存优先"))))
+            { QuickOptimize();return; }
+            if(!active && runtime==null && !testing){OpenChild(5);Info("请先选择直播伴侣启动器。");return;}
+            if(!active && runtime!=null && (!runtime.CanControl || runtime.Build!=MateConfig.Supported)){Info("当前版本只能查看运行情况。");return;}
             active=!active;
-            if(active)elapsed.Restart();else elapsed.Reset();
+            if(active)elapsed.Restart();else{elapsed.Reset();StopChanges();}
+            options["已开启优化"]=active;
+            SaveOptions();
+            if(current==4)Navigate(4);
             Sample();
-            Info(active?"已开启所选运行策略。伴侣未启动时将等待连接。":"已停止运行策略。手动收起的窗口可单独展开。");
-        }
-        void ChooseGame()
-        {
-            string p=Pick("选择游戏主程序，仅记录文件名，不会启动游戏","应用程序|*.exe");
-            if(p==null)return;
-            string g=MateRuntime.GameName(p);
-            if(g=="")throw new InvalidOperationException("请选择游戏程序。");
-            game=g; SavePrefs(); Navigate(0); Sample();
+            if(last==null && !testing)return;
+            Info(active?"已开启。设置会在满足条件时生效。":"已暂停。已保存的伴侣设置不会改变。");
         }
         void WindowCommand()
         {
-            if(runtime==null){Navigate(5);Info("请先连接直播伴侣。");return;}
-            Info(runtime.ToggleWindow());
+            if(runtime==null){if(!IsVisible)OpenDesk();OpenChild(5);Info("请先连接直播伴侣。");return;}
+            string status=runtime.ToggleWindow();
+            Info(status);
+            if(!IsVisible && tray!=null && !status.StartsWith("已请求"))
+                tray.ShowBalloonTip(2500,NameText,status,Forms.ToolTipIcon.Info);
         }
         void Refresh()
         {
             var s=last;
             bool running=s!=null && s.Running;
             if(!testing && !IsVisible && IsLoaded)return;
+            string detail=OnlyAi?"仅管理 AI":null;
+            if(active && running && scheduler.AppliedCount==0 && guard.AppliedCount==0 && !s.GameForeground)
+                detail="等待任务";
             panel.Update(active,elapsed.Elapsed,runtime==null?"":runtime.Version,running,running?s.CpuPercent:null,
-                running?s.Gpu3DPercent:null,running?s.GpuEncodePercent:null,running?(double?)s.PrivateMb:null);
-            if (current!=0 || windowText==null) return;
-            windowText.Text=runtime==null?"请在连接设置中选择启动器":s==null?"等待首次采样":s.Status+
-                (s.LoweredCount==0?"":"，已调整 "+s.LoweredCount+" 个辅助进程");
-            fold.Content=running && s.Minimized?"展开伴侣":"收起伴侣";
-            fold.IsEnabled=running && runtime.CanControl && s.HasWindow;
+                running?s.Gpu3DPercent:null,running?s.GpuEncodePercent:null,running?(double?)s.PrivateMb:null,detail);
+            RefreshTools();
         }
     }
 }

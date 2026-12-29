@@ -35,6 +35,11 @@ namespace Chengying
         public bool CanWrite { get; internal set; }
         public string Notice { get; internal set; }
         public List<ConfigChange> Changes { get { return Items.ToList(); } }
+        // 不列出仅供核对的关联配置，例如游戏采集所参照的 settings.json。
+        public string[] WritablePaths
+        {
+            get { return CanWrite ? Files.Where(f => f.Edits.Count > 0).Select(f => f.PathName).ToArray() : new string[0]; }
+        }
 
         internal readonly List<ConfigChange> Items = new List<ConfigChange>();
         internal readonly List<ConfigSource> Files = new List<ConfigSource>();
@@ -92,8 +97,15 @@ namespace Chengying
     public static class MateConfig
     {
         internal const string Supported = "13.6.2.638791055";
+        private const string LabName = "mateLabStore.json";
+        private const string GiftName = "messageStyleStore.json";
+        private const string SourceName = "sourceStore.json";
+        private const string SettingsName = "settings.json";
         private const string AtomName = "live-atom-settings.json";
         private const int Limit = 16 * 1024 * 1024;
+        private const int BackupLimit = 64 * 1024 * 1024;
+        private static readonly string[] StoreFiles = { LabName, GiftName, SourceName, "effectConfigStore.json",
+            "groupLiveStore.json", "guildBattleStore.json", "interactPluginsStore.json" };
 
         private static bool Equal(string a, string b)
         {
@@ -158,9 +170,13 @@ namespace Chengying
         private static void Option(ConfigPlan plan, ConfigSource f, JsonPart obj, string key,
             string group, string title, bool recommended)
         {
-            if (Value(At(obj, key), 't') == null) return;
+            var field = At(obj, key);
+            if (field == null) return;
+            if (field.Kind == 'f' && plan.Items.Count == 0) plan.Notice = "已识别的开关均已关闭，无需应用。";
+            if (field.Kind != 't') return;
+            plan.Notice = "";
             plan.Items.Add(new ConfigChange(key, group, title, "已开启", "关闭", recommended));
-            f.Edit(key, obj[key], "false");
+            f.Edit(key, field, "false");
         }
 
         public static ConfigPlan Scan(string filePath, string launcherPath, string settingsPath = null)
@@ -168,32 +184,85 @@ namespace Chengying
             return Inspect(filePath, settingsPath, () => VersionOf(launcherPath), IsBusy);
         }
 
-        internal static ConfigPlan Inspect(string filePath, string settingsPath, Func<string> probe, Func<bool> busy)
+        internal static ConfigPlan NewPlan(string launcher)
         {
-            var p = new ConfigPlan { Probe = probe, Busy = busy, Version = probe(), Notice = "" };
-            var f = p.Read(filePath);
-            p.FilePath = f.PathName;
-            var lab = f.Root["mateLabStore"];
-            Option(p, f, lab, "enableAISummary", "直播辅助", "AI 直播总结", false);
-            Option(p, f, lab, "enableAiComment", "直播辅助", "AI 回复建议", false);
-            Option(p, f, lab, "enableVoiceTrigger", "直播辅助", "语音触发", false);
-            Option(p, f, lab, "gameHighlightEnabled", "直播辅助", "游戏高光识别", false);
-            Option(p, f, lab, "gameHighlightBacktrackingEnabled", "直播辅助", "游戏高光回溯", false);
-            var gifts = At(f.Root, "messageStyleStore", "newMessageSetting");
-            Option(p, f, gifts, "showGiftEffect", "主播端", "礼物总动效", true);
-            Option(p, f, gifts, "showNormalGiftEffect", "主播端", "普通礼物动效", false);
-            Option(p, f, gifts, "showFaceGiftEffect", "主播端", "人脸礼物动效", false);
-            Option(p, f, gifts, "showFlyMicGiftEffect", "主播端", "连麦礼物动效", false);
-            if (f.Root["sourceStore"] != null) Games(p, f, settingsPath);
-            if (Equal(Path.GetFileName(f.PathName), "settings.json")) EncodingOptions(p, f);
+            return NewPlan(() => VersionOf(launcher), IsBusy);
+        }
 
-            string blocked = p.Version != Supported ? "无法核验受支持的伴侣版本 " + Supported + "，仅供查看。"
+        internal static ConfigPlan NewPlan(Func<string> probe, Func<bool> busy)
+        {
+            return new ConfigPlan { Probe = probe, Busy = busy, Version = probe(), Notice = "" };
+        }
+
+        internal static void FinishPlan(ConfigPlan p)
+        {
+            if (p.Files.Count > 0 && String.IsNullOrEmpty(p.FilePath)) p.FilePath = p.Files[0].PathName;
+            string blocked = ReadOnlyReason(p);
+            p.CanWrite = blocked == "" && p.Items.Count > 0;
+            p.Notice = blocked + p.Notice;
+        }
+
+        internal static string ReadOnlyReason(ConfigPlan p)
+        {
+            return p.Version != Supported ? "无法核验受支持的伴侣版本 " + Supported + "，仅供查看。"
                 : p.Busy() ? "请完全退出伴侣后重新扫描。"
                 : p.Files.Any(x => Locked(x.PathName)) ? "伴侣配置存在锁，请稍后重新扫描。" : "";
-            p.CanWrite = blocked == "" && p.Items.Count > 0;
-            if (p.Items.Count == 0 && p.Notice == "") p.Notice = "没有可优化的已启用项，未识别的字段保持不变。";
+        }
+
+        private static bool KnownFile(string name)
+        {
+            return Equal(name, LabName) || Equal(name, GiftName) || Equal(name, SourceName) || Equal(name, SettingsName);
+        }
+
+        // 名称和结构必须同时匹配。避免将场景导出文件、其他应用的 settings.json
+        // 或拼接了多份设置的 JSON 误当作可写的直播伴侣配置。
+        private static void VerifyStore(ConfigSource file)
+        {
+            string name = Path.GetFileName(file.PathName);
+            var root = file.Root;
+            var expected = Equal(name, LabName) ? "mateLabStore" : Equal(name, GiftName) ? "messageStyleStore" :
+                Equal(name, SourceName) ? "sourceStore" : null;
+            var stores = new[] { "mateLabStore", "messageStyleStore", "sourceStore" };
+            if (stores.Any(key => key != expected && root[key] != null)
+                || expected != null && (root[expected] == null || root[expected].Kind != '{'))
+                throw new InvalidDataException(name + " 与配置内容不匹配，请选择对应的原始配置文件。");
+            if (expected == null && (root["fps"] == null || root["resolution"] == null ||
+                root["resolution"].Kind != '[' || root["videoEnc"] == null && root["newVideoEnc"] == null))
+                throw new InvalidDataException("没有识别到伴侣的视频设置，请选择 storage 中的 settings.json。");
+        }
+
+        internal static ConfigPlan Inspect(string filePath, string settingsPath, Func<string> probe, Func<bool> busy)
+        {
+            string name = Path.GetFileName(filePath);
+            if (!KnownFile(name))
+                throw new InvalidDataException("请选择 mateLabStore.json、messageStyleStore.json、sourceStore.json 或 settings.json。");
+            var p = NewPlan(probe, busy);
+            var f = p.Read(filePath);
+            p.FilePath = f.PathName;
+            VerifyStore(f);
+            if (Equal(name, LabName))
+            {
+                var lab = f.Root["mateLabStore"];
+                Option(p, f, lab, "enableAISummary", "直播辅助", "AI 直播总结", false);
+                Option(p, f, lab, "enableAiComment", "直播辅助", "AI 回复建议", false);
+                Option(p, f, lab, "enableVoiceTrigger", "直播辅助", "语音触发", false);
+                Option(p, f, lab, "gameHighlightEnabled", "直播辅助", "游戏高光识别", false);
+                Option(p, f, lab, "gameHighlightBacktrackingEnabled", "直播辅助", "游戏高光回溯", false);
+            }
+            else if (Equal(name, GiftName))
+            {
+                var gifts = At(f.Root, "messageStyleStore", "newMessageSetting");
+                Option(p, f, gifts, "showGiftEffect", "主播端", "礼物总动效", true);
+                Option(p, f, gifts, "showNormalGiftEffect", "主播端", "普通礼物动效", false);
+                Option(p, f, gifts, "showFaceGiftEffect", "主播端", "人脸礼物动效", false);
+                Option(p, f, gifts, "showFlyMicGiftEffect", "主播端", "连麦礼物动效", false);
+            }
+            else if (Equal(name, SourceName)) Games(p, f, settingsPath);
+            else EncodingOptions(p, f);
+
+            if (p.Items.Count == 0 && p.Notice == "") p.Notice = "未识别到本版支持的开关，原配置保持不变。";
+            FinishPlan(p);
             if (p.CanWrite && p.Notice == "") p.Notice = "仅关闭勾选的功能。应用时自动备份，下次启动伴侣后生效。";
-            p.Notice = blocked + p.Notice;
             return p;
         }
 
@@ -209,12 +278,16 @@ namespace Chengying
                 p.Notice = "无法确认当前场景，保留游戏采集。";
                 return;
             }
-            if (String.IsNullOrEmpty(settingsPath) || !Equal(Path.GetFileName(settingsPath), "settings.json"))
+            var store = new DirectoryInfo(Path.GetDirectoryName(f.PathName));
+            if (String.IsNullOrEmpty(settingsPath) || !Equal(store.Name, "WBStore") || store.Parent == null
+                || !Equal(Path.GetFullPath(settingsPath), Path.Combine(store.Parent.FullName, "storage", SettingsName)))
             {
-                p.Notice = "请同时选择同一账号的 storage\\settings.json，以确认直播帧率。";
+                p.Notice = "请使用同一目录下的 WBStore\\sourceStore.json 和 storage\\settings.json，避免误用其他账号的帧率。";
                 return;
             }
-            var settings = p.Read(settingsPath).Root;
+            var file = p.Read(settingsPath);
+            VerifyStore(file);
+            var settings = file.Root;
             string fps = Value(settings["fps"], '#');
             if (fps != "30" && fps != "60")
             {
@@ -224,13 +297,17 @@ namespace Chengying
             int i = 0;
             foreach (JsonPart item in data.Children)
             {
-                if (Value(item["type"], '"') != "game" || Value(item["visible"], 'f') != null) continue;
+                if (Value(item["type"], '"') != "game" || item["visible"] != null && item["visible"].Kind != 't'
+                    || item["lock"] != null && item["lock"].Kind != 'f'
+                    || item["id"] != null && Value(item["id"], '"') != item.Name
+                    || item["viewIndex"] != null && Value(item["viewIndex"], '#') != "0") continue;
                 var payload = item["payload"];
                 var flag = At(payload, "fpsLimit");
                 var rate = At(payload, "fps");
+                var mini = At(payload, "minigame");
                 string old = Value(rate, '#');
                 if (flag == null || (flag.Kind != 't' && flag.Kind != 'f') || (old != "30" && old != "60")
-                    || flag.Kind == 't' && old == fps || Value(payload["minigame"], 't') != null) continue;
+                    || flag.Kind == 't' && old == fps || mini != null && mini.Kind != 'f' && mini.Kind != 'n') continue;
                 string id = "capture." + (++i);
                 string name = Value(item["name"], '"') ?? "游戏源 " + i;
                 p.Items.Add(new ConfigChange(id, "当前场景", name + " · 采集上限",
@@ -238,15 +315,16 @@ namespace Chengying
                 if (flag.Kind == 'f') f.Edit(id, flag, "true");
                 if (old != fps) f.Edit(id, rate, fps);
             }
-            if (i > 0) p.Notice = "同步当前主画布游戏源的采集上限。修改直播帧率后请重新扫描。";
+            p.Notice = i > 0 ? "同步当前主画布游戏源的采集上限。修改直播帧率后请重新扫描。"
+                : "当前主画布没有需要同步的可见游戏源。已跟随、已锁定和无法确认的素材均不改动。";
         }
 
-        private static string Encoder(JsonPart settings)
+        internal static string Encoder(JsonPart settings)
         {
             return Value(settings[settings["encoderCore"] == null ? "videoEnc" : "newVideoEnc"], '"');
         }
 
-        private static bool SameResolution(JsonPart a, JsonPart b)
+        internal static bool SameResolution(JsonPart a, JsonPart b)
         {
             if (a == null || b == null || a.Kind != '[' || b.Kind != '[' ||
                 a.Children.Count != 2 || b.Children.Count != 2) return false;
@@ -263,12 +341,14 @@ namespace Chengying
         {
             var s = f.Root;
             string name = Encoder(s);
-            p.Notice = "仅支持横屏单路 NVENC 主画面，需核对同目录 live-atom-settings.json。";
+            p.Notice = "当前编码器不属于受支持的 NVENC 类型，保留原值。";
             if (name != "H264_NVENC_EX" && name != "HEVC_NVENC_EX") return;
+            p.Notice = "未确认使用横屏单路画面，保留编码设置。";
             if (Value(s["isVertical"], 'f') == null || Value(s["useDualHorizontal"], 'f') == null
                 || !SameResolution(s["resolution"], s["resolution"])) return;
             var path = Path.Combine(Path.GetDirectoryName(p.FilePath), AtomName);
-            if (!File.Exists(path)) return;
+            if (!File.Exists(path)) { p.Notice = "同目录缺少 " + AtomName + "，无法确认主画面编码。"; return; }
+            p.Notice = "主画面参数与编码配置不一致，或缺少已适配的字段。两份文件均未修改。";
             var g = p.Read(path);
             var video = g.Root["VIDEO"];
             var other = At(video, "0", "videoCoderSetting");
@@ -323,6 +403,36 @@ namespace Chengying
             internal byte[] Before, After;
         }
 
+        // 只允许同一账号目录下的明确组合。画质的主设置、主画布必须相邻，
+        // 只有跟随采集的 sourceStore.json 可位于同级 WBStore。
+        private static string BatchFolder(IList<string> paths)
+        {
+            if (paths.Count < 1 || paths.Count > StoreFiles.Length)
+                throw new InvalidDataException("配置文件数量不符合支持范围。");
+            var first = Path.GetDirectoryName(paths[0]);
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            bool quality = Equal(Path.GetFileName(paths[0]), SettingsName);
+            foreach (string path in paths)
+            {
+                string name = Path.GetFileName(path);
+                string dir = Path.GetDirectoryName(path);
+                bool allowed = false;
+                if (quality)
+                {
+                    if (Equal(name, SettingsName) || Equal(name, AtomName)) allowed = Equal(dir, first);
+                    else if (Equal(name, SourceName) && Equal(Path.GetFileName(first), "storage"))
+                    {
+                        var parent = Directory.GetParent(first);
+                        allowed = parent != null && Equal(dir, Path.Combine(parent.FullName, "WBStore"));
+                    }
+                }
+                else allowed = Equal(dir, first) && StoreFiles.Contains(name, StringComparer.OrdinalIgnoreCase);
+                if (!allowed || !names.Add(name) || !Equal(Path.GetFullPath(path), path))
+                    throw new InvalidDataException("配置组合或目录不匹配，请使用同一账号的配置。");
+            }
+            return Path.Combine(first, "承影备份");
+        }
+
         public static string Apply(ConfigPlan plan, IEnumerable<string> ids)
         {
             if (plan == null || !plan.CanWrite) throw new InvalidOperationException("当前扫描结果为只读。");
@@ -347,7 +457,7 @@ namespace Chengying
                 swaps.Add(new Swap { FilePath = f.PathName, Before = f.Bytes, After = after });
             }
             if (swaps.Count == 0) throw new InvalidOperationException("选定项没有产生有效变更。");
-            string backup = Backup(swaps);
+            string backup = Backup(swaps,selected);
             Commit(swaps, guard, backup);
             return backup;
         }
@@ -358,9 +468,33 @@ namespace Chengying
             using (var hash = SHA256.Create()) return hash.ComputeHash(bytes);
         }
 
-        private static string Backup(List<Swap> swaps)
+        internal const string SceneGroup="场景素材", QualityGroup="直播画质", FeatureGroup="伴侣功能";
+        private static readonly object BackupClock = new object();
+        private static long latestBackupTicks;
+
+        private static long NextBackupTicks()
         {
-            string folder = Path.Combine(Path.GetDirectoryName(swaps[0].FilePath), "承影备份");
+            lock (BackupClock)
+            {
+                latestBackupTicks=Math.Max(DateTime.UtcNow.Ticks,latestBackupTicks+1);
+                return latestBackupTicks;
+            }
+        }
+
+        private static string GroupFor(string[] paths, string marker)
+        {
+            // 同一份 sourceStore 也会记录中控台贴纸、小游戏显隐。旧备份缺少操作来源，
+            // 单凭这个文件名无法确定归属，继续允许用户从单份入口手动还原。
+            if (Equal(Path.GetFileName(paths[0]), SettingsName)) return QualityGroup;
+            if (paths.Any(p => !Equal(Path.GetFileName(p), SourceName))) return FeatureGroup;
+            return marker==SceneGroup || marker==FeatureGroup ? marker : "";
+        }
+
+        private static string Backup(List<Swap> swaps, HashSet<string> selected)
+        {
+            string folder = BatchFolder(swaps.Select(s => s.FilePath).ToArray());
+            if (swaps.Sum(s => (long)s.Before.Length) > BackupLimit - 1024 * 1024)
+                throw new IOException("这次变更的文件合计过大，请分次应用。");
             Directory.CreateDirectory(folder);
             if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0)
                 throw new IOException("备份目录不能是链接。");
@@ -369,8 +503,12 @@ namespace Chengying
             using (var ms = new MemoryStream())
             using (var w = new BinaryWriter(ms))
             {
-                w.Write("承影配置备份1");
+                string marker = selected.All(id => id=="scene" || id.StartsWith("capture.",StringComparison.Ordinal))
+                    ? SceneGroup : selected.All(id => id=="console" || id=="mini") ? FeatureGroup : "";
+                w.Write("承影配置备份2");
                 w.Write(Supported);
+                w.Write(NextBackupTicks());
+                w.Write(GroupFor(swaps.Select(s=>s.FilePath).ToArray(),marker));
                 w.Write(swaps.Count);
                 foreach (var s in swaps)
                 {
@@ -382,7 +520,7 @@ namespace Chengying
                 w.Flush();
                 var bytes = ProtectedData.Protect(ms.ToArray(), null, DataProtectionScope.CurrentUser);
                 Publish(path, bytes, null);
-                if (!Load(path, 3 * Limit).SequenceEqual(bytes)) throw new IOException("备份核验未通过。");
+                if (!Load(path, BackupLimit).SequenceEqual(bytes)) throw new IOException("备份核验未通过。");
             }
             return path;
         }
@@ -392,39 +530,250 @@ namespace Chengying
             Recover(backupPath, () => VersionOf(launcherPath), IsBusy);
         }
 
+        // 供确认框展示本次真正会写入的目标。执行还原时重新核对文件，不能沿用预检快照。
+        public static string[] RestorePaths(string backupPath, string launcherPath)
+        {
+            return PreviewRestore(backupPath, () => VersionOf(launcherPath), IsBusy);
+        }
+
+        internal static string[] PreviewRestore(string path, Func<string> probe, Func<bool> busy)
+        {
+            Check(probe, busy);
+            return ReadBackup(path).Select(s => s.FilePath).ToArray();
+        }
+
         internal static void Recover(string path, Func<string> probe, Func<bool> busy)
         {
             Action guard = () => Check(probe, busy);
             guard();
-            byte[] bytes;
-            try { bytes = ProtectedData.Unprotect(Load(path, 3 * Limit), null, DataProtectionScope.CurrentUser); }
+            Commit(ReadBackup(path), guard, path);
+        }
+
+        internal sealed class BackupEntry
+        {
+            internal string PathName, Category;
+            internal DateTime Created;
+            internal byte[] Fingerprint;
+            internal readonly List<BackupField> Fields = new List<BackupField>();
+        }
+
+        internal sealed class BackupField
+        {
+            internal string Target;
+            internal byte[] FromHash, ToHash, Original;
+        }
+
+        internal sealed class BackupList
+        {
+            internal readonly List<BackupEntry> Entries = new List<BackupEntry>();
+            internal int Unclassified, Conflicts;
+        }
+
+        // 清单不长期缓存任何还原正文，只保留校验所需的摘要。
+        private static BackupEntry Decode(string path, bool keepText)
+        {
+            path = Path.GetFullPath(path);
+            if (!Equal(Path.GetExtension(path), ".cybak") ||
+                (File.GetAttributes(Path.GetDirectoryName(path)) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidDataException("请从配置旁的原备份目录选择 .cybak 文件。");
+            byte[] bytes, packed=Load(path,BackupLimit);
+            try { bytes = ProtectedData.Unprotect(packed, null, DataProtectionScope.CurrentUser); }
             catch (CryptographicException) { throw new InvalidDataException("备份损坏或并非由当前 Windows 用户创建。"); }
-            var swaps = new List<Swap>();
+            var info=new BackupEntry { PathName=path, Fingerprint=Digest(packed) };
             using (var r = new BinaryReader(new MemoryStream(bytes)))
             {
-                if (r.ReadString() != "承影配置备份1" || r.ReadString() != Supported)
+                string format=r.ReadString();
+                bool old=format=="承影配置备份1";
+                if ((!old && format!="承影配置备份2") || r.ReadString() != Supported)
                     throw new InvalidDataException("备份格式或版本不匹配。");
+                info.Created=old ? File.GetLastWriteTimeUtc(path) : new DateTime(r.ReadInt64(),DateTimeKind.Utc);
+                string marker=old ? "" : r.ReadString();
                 int count = r.ReadInt32();
-                if (count < 1 || count > 2) throw new InvalidDataException("备份文件数量异常。");
+                if (count < 1 || count > StoreFiles.Length) throw new InvalidDataException("备份文件数量异常。");
+                var paths = new List<string>();
                 for (int i = 0; i < count; i++)
                 {
-                    string target = Path.GetFullPath(r.ReadString());
-                    var folder = Path.Combine(Path.GetDirectoryName(target), "承影备份");
-                    if (!Equal(Path.GetDirectoryName(Path.GetFullPath(path)), folder)
-                        || !Equal(Path.GetExtension(target), ".json")) throw new IOException("请从配置旁的原备份目录还原。");
+                    string stored = r.ReadString();
+                    string target = Path.GetFullPath(stored);
+                    paths.Add(stored);
+                    if (!Equal(Path.GetDirectoryName(path), BatchFolder(paths)))
+                        throw new IOException("请从配置旁的原备份目录还原。");
                     byte[] expected = r.ReadBytes(32);
                     int n = r.ReadInt32();
                     if (n < 1 || n > Limit) throw new InvalidDataException("备份内容长度异常。");
                     var original = r.ReadBytes(n);
                     if (original.Length != n) throw new InvalidDataException("备份不完整。");
-                    byte[] current = Load(target);
-                    if (current.SequenceEqual(original)) continue;
-                    if (!Digest(current).SequenceEqual(expected)) throw new IOException("优化后配置已变化，未覆盖后续修改。");
-                    swaps.Add(new Swap { FilePath = target, Before = current, After = original });
+                    info.Fields.Add(new BackupField { Target=target, FromHash=Digest(original), ToHash=expected,
+                        Original=keepText ? original : null });
                 }
                 if (r.BaseStream.Position != r.BaseStream.Length) throw new InvalidDataException("无法校验备份。");
+                info.Category=GroupFor(paths.ToArray(),marker);
+                if (!old && info.Category!=marker) throw new InvalidDataException("备份来源与文件组合不符。");
             }
-            Commit(swaps, guard, path);
+            return info;
+        }
+
+        private static List<Swap> ReadBackup(string path, byte[] expectedFingerprint=null)
+        {
+            var entry=Decode(path,true);
+            if (expectedFingerprint!=null && !entry.Fingerprint.SequenceEqual(expectedFingerprint))
+                throw new IOException("备份已被替换，请重新检查清单。");
+            var swaps=new List<Swap>();
+            foreach (var field in entry.Fields)
+            {
+                if (Locked(field.Target)) throw new IOException("配置正在使用，请稍后还原。");
+                byte[] current=Load(field.Target);
+                if (current.SequenceEqual(field.Original)) continue;
+                if (!Digest(current).SequenceEqual(field.ToHash)) throw new IOException("优化后配置已变化，未覆盖后续修改。");
+                swaps.Add(new Swap { FilePath=field.Target, Before=current, After=field.Original });
+            }
+            if (swaps.Count == 0) throw new InvalidOperationException("配置已与备份一致，无需再次还原。");
+            return swaps;
+        }
+
+        private static IEnumerable<BackupEntry> NewestFirst(IEnumerable<BackupEntry> entries)
+        {
+            return entries.OrderByDescending(e=>e.Created).ThenByDescending(e=>e.PathName,StringComparer.OrdinalIgnoreCase);
+        }
+
+        // 按时间逆序在内存中试退，前一次优化的结果必须与上一次退回的原文衔接。
+        // 例如调整画质时同步了采集上限，单独撤销更早的场景调整就必须先处理这一步。
+        private static bool Rewind(BackupEntry entry, Dictionary<string,byte[]> state)
+        {
+            bool change=false;
+            foreach (var f in entry.Fields)
+            {
+                if (state.ContainsKey(f.Target)) continue;
+                if (Locked(f.Target)) throw new IOException("配置正在使用，请完全退出伴侣后刷新。");
+                state[f.Target]=Digest(Load(f.Target));
+            }
+            foreach (var f in entry.Fields)
+            {
+                var current=state[f.Target];
+                if (current.SequenceEqual(f.FromHash)) continue;
+                if (!current.SequenceEqual(f.ToHash))
+                    throw new IOException(Path.GetFileName(f.Target)+" 已变化。若几个类别改过同一文件，请同时选择相关类别。");
+                change=true;
+            }
+            if (change) foreach (var f in entry.Fields) state[f.Target]=f.FromHash;
+            return change;
+        }
+
+        // 整组还原后，较新的记录可能不再匹配当前文件。只有更早的记录能逐段
+        // 对上原文摘要时才视为已还原，避免每次打开页面都将它们误报成冲突。
+        private static bool AlreadyReverted(BackupEntry entry, Dictionary<string,byte[]> state, IList<BackupEntry> history, int index)
+        {
+            foreach (var f in entry.Fields)
+            {
+                byte[] current;
+                if (!state.TryGetValue(f.Target,out current) || current.SequenceEqual(f.ToHash)) return false;
+                byte[] past=f.FromHash;
+                for (int i=index+1; i<history.Count && !current.SequenceEqual(past); i++)
+                {
+                    var earlier=history[i].Fields.FirstOrDefault(item=>Equal(item.Target,f.Target));
+                    if (earlier!=null && past.SequenceEqual(earlier.ToHash)) past=earlier.FromHash;
+                }
+                if (!current.SequenceEqual(past)) return false;
+            }
+            return true;
+        }
+
+        internal static BackupList DiscoverBackups(string accountRoot)
+        {
+            string root=Path.GetFullPath(accountRoot);
+            var list=new BackupList();
+            var records=new List<BackupEntry>();
+            if (root.StartsWith(@"\\") || (File.GetAttributes(root)&FileAttributes.ReparsePoint)!=0)
+                throw new IOException("请从本机的原备份目录手动选择。");
+            foreach (string sub in new[]{"WBStore","storage"})
+            {
+                string parent=Path.Combine(root,sub), folder=Path.Combine(parent,"承影备份");
+                if (!Directory.Exists(parent) || !Directory.Exists(folder)) continue;
+                if (((File.GetAttributes(parent)|File.GetAttributes(folder))&FileAttributes.ReparsePoint)!=0)
+                    throw new IOException("备份目录是链接，未自动读取。");
+                foreach (string file in Directory.EnumerateFiles(folder,"伴侣配置_*.cybak",SearchOption.TopDirectoryOnly))
+                {
+                    try
+                    {
+                        var entry=Decode(file,false);
+                        if (entry.Category=="" || (entry.Category==QualityGroup)!=(sub=="storage") ||
+                            entry.Fields.Any(f=>!Equal(Path.GetDirectoryName(f.Target),Path.Combine(root,"WBStore")) &&
+                                !Equal(Path.GetDirectoryName(f.Target),Path.Combine(root,"storage"))))
+                        { list.Unclassified++; continue; }
+                        records.Add(entry);
+                    }
+                    catch (Exception e)
+                    {
+                        if (!(e is IOException || e is InvalidDataException || e is UnauthorizedAccessException ||
+                            e is FormatException || e is ArgumentException)) throw;
+                        list.Unclassified++;
+                    }
+                }
+            }
+            var state=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
+            var stopped=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var ordered=NewestFirst(records).ToList();
+            for(int index=0;index<ordered.Count;index++)
+            {
+                var entry=ordered[index];
+                try
+                {
+                    if (!entry.Fields.Any(f=>stopped.Contains(f.Target)))
+                    {
+                        if (Rewind(entry,state)) list.Entries.Add(entry);
+                        continue;
+                    }
+                }
+                catch (IOException) { if(AlreadyReverted(entry,state,ordered,index))continue; }
+                catch (InvalidDataException) {}
+                catch (UnauthorizedAccessException) {}
+                foreach (var f in entry.Fields) stopped.Add(f.Target);
+                list.Conflicts++;
+            }
+            return list;
+        }
+
+        internal static string[] RestoreGroups(IEnumerable<BackupEntry> selection, string launcher, bool apply)
+        {
+            return RestoreGroups(selection,()=>VersionOf(launcher),IsBusy,apply);
+        }
+
+        internal static string[] RestoreGroups(IEnumerable<BackupEntry> selection, Func<string> probe, Func<bool> busy, bool apply)
+        {
+            Action guard=()=>Check(probe,busy);
+            guard();
+            var entries=NewestFirst(selection).ToList();
+            if (entries.Count==0) throw new InvalidOperationException("请先选择要还原的类别。");
+            string root=null;
+            var state=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
+            foreach (var selected in entries)
+            {
+                var actual=Decode(selected.PathName,false);
+                string account=new FileInfo(actual.PathName).Directory.Parent.Parent.FullName;
+                if (root==null) root=account;
+                if (!Equal(root,account) || actual.Category=="" || actual.Category!=selected.Category ||
+                    !actual.Fingerprint.SequenceEqual(selected.Fingerprint))
+                    throw new IOException("备份目录或内容已变化，已停止。请重新检查。");
+                if (!Rewind(actual,state)) throw new IOException("当前配置已与备份一致，请刷新清单。");
+            }
+            if (apply)
+            {
+                int done=0;
+                foreach (var entry in entries)
+                {
+                    try
+                    {
+                        guard();
+                        Commit(ReadBackup(entry.PathName,entry.Fingerprint),guard,entry.PathName);
+                        done++;
+                    }
+                    catch (Exception ex)
+                    {
+                        throw new IOException("还原在「"+entry.Category+"」停止，已完成 "+done+" 次。"+ex.Message,ex);
+                    }
+                }
+            }
+            return state.Keys.ToArray();
         }
 
         private static void Publish(string path, byte[] data, Action beforeReplace)
@@ -459,7 +808,12 @@ namespace Chengying
                 foreach (var s in swaps) Unchanged(s.FilePath, s.Before);
                 foreach (var s in swaps)
                 {
-                    Publish(s.FilePath, s.After, () => { guard(); Unchanged(s.FilePath, s.Before); });
+                    Publish(s.FilePath, s.After, () =>
+                    {
+                        guard();
+                        for (int i = 0; i < committed; i++) Unchanged(swaps[i].FilePath, swaps[i].After);
+                        Unchanged(s.FilePath, s.Before);
+                    });
                     committed++;
                     Unchanged(s.FilePath, s.After);
                 }

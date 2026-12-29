@@ -11,18 +11,20 @@ namespace Chengying.Tests
             public readonly MateFrame Frame = new MateFrame();
             public readonly TrackedProcess Main = new TrackedProcess { Pid = 10, Born = 100, PrivateBytes = 1048576 };
             public readonly TrackedProcess Helper = new TrackedProcess { Pid = 20, Born = 107, Auxiliary = true };
-            public int Minimizes, Restores, Lowers, Resets, Trims, Reads;
+            public int Minimizes, Restores, Lowers, Resets, Trims, Reads, MetricReads, GpuSamples, GpuResets;
             public bool Disposed, Block;
             public Simulation()
             {
                 Frame.Processes.Add(Main.Pid, Main);
                 Frame.Processes.Add(Helper.Pid, Helper);
                 Frame.Window = new MateWindow { Process = Main, Handle = new IntPtr(1234) };
+                Frame.ForegroundKnown = true;
             }
-            public MateFrame Read(string game)
+            public MateFrame Read(string game, bool collectMetrics)
             {
                 Frame.Time += TimeSpan.TicksPerSecond;
                 Reads++;
+                if (collectMetrics) MetricReads++;
                 var sample = new MateFrame { Game = Frame.Game && game == "game.exe", Time = Frame.Time, Window = Frame.Window,
                     ForegroundKnown = Frame.ForegroundKnown, MediaPresent = Frame.MediaPresent, Error = Frame.Error };
                 foreach (var p in Frame.Processes.Values)
@@ -55,7 +57,8 @@ namespace Chengying.Tests
                 Trims++;
                 return !Block;
             }
-            public void SampleGpu(HashSet<int> pids, RuntimeSnapshot snapshot) {}
+            public void SampleGpu(HashSet<int> pids, RuntimeSnapshot snapshot) { GpuSamples++; }
+            public void ResetGpu() { GpuResets++; }
             public void Dispose() { Disposed = true; }
         }
 
@@ -130,6 +133,34 @@ namespace Chengying.Tests
                 Ensure(s.CpuPercent == 0 && s.LoweredCount == 0 && c.Resets == 0, "进程号复用");
             }
             Ensure(c.Restores == 0, "错误恢复新的窗口");
+
+            var tray = new Simulation();
+            using (var runtime = new MateRuntime(tray, true) { GameExe = "game", AutoMinimize = true, LowerHelpers = true })
+            {
+                runtime.Tick(true);
+                tray.Frame.Game = true;
+                var background = runtime.Tick(false);
+                Ensure(!background.CpuPercent.HasValue && Double.IsNaN(background.PrivateMb) && tray.Minimizes == 1,
+                    "后台不读取资源数据，仍应执行收起策略");
+                tray.Frame.Game = false;
+                tray.Frame.ForegroundKnown = false;
+                var transition = runtime.Tick(false);
+                Ensure(transition.GameForeground && transition.Status.Contains("待确认") && tray.Restores == 0,
+                    "全屏切换时短暂失焦不应算作退出游戏");
+                tray.Frame.ForegroundKnown = true;
+                runtime.Tick(false);
+                Ensure(tray.Restores == 1 && tray.MetricReads == 1 && tray.GpuSamples == 1 && tray.GpuResets == 1,
+                    "后台仍应还原，停止重复采集并仅释放一次计数器");
+                Ensure(!runtime.Tick().CpuPercent.HasValue && runtime.Tick().CpuPercent == 0,
+                    "恢复可见需重新建立 CPU 基线");
+                tray.Helper.Auxiliary = false;
+                Ensure(runtime.Tick(false).Status.Contains("暂无可调度"), "未找到调度对象应明确提示");
+                tray.Frame.Window = null;
+                tray.Frame.Processes.Clear();
+                var waiting = runtime.Tick();
+                Ensure(!waiting.Running && waiting.Status.Contains("等待直播伴侣") && tray.GpuSamples == 3,
+                    "未启动伴侣时不调用 GPU 计数器");
+            }
 
             var d = new Simulation();
             using (var runtime = new MateRuntime(d, true) { GameExe = "game", AutoMinimize = true })

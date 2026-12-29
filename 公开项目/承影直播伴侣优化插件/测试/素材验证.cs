@@ -4,6 +4,8 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 
 namespace Chengying.Tests
@@ -41,6 +43,69 @@ namespace Chengying.Tests
             Require(Convert.ToInt32(video["nb_read_frames"]) == fps, "一秒内的帧数不符");
             Require(video["pix_fmt"].ToString() == pixelFormat, "像素格式或透明通道不符");
             Require(streams.Any(s => s["codec_type"].ToString() == "audio") == audio, "音轨不符");
+        }
+
+        static void Cancellations(string dir, string source, string[] layers)
+        {
+            using(var beforeStart=new CancellationTokenSource())
+            {
+                beforeStart.Cancel();
+                bool mergeCancelled=false,videoCancelled=false;
+                try { MediaWorkshop.Merge(layers, dir, beforeStart.Token); }
+                catch(OperationCanceledException) { mergeCancelled=true; }
+                try { MediaWorkshop.Optimize(source,dir,100,80,15,false,true,beforeStart.Token); }
+                catch(OperationCanceledException) { videoCancelled=true; }
+                Require(mergeCancelled && videoCancelled,"开始前的取消请求未生效");
+            }
+            using(var cancel=new CancellationTokenSource())
+            {
+                bool stopped=false;
+                try
+                {
+                    MediaWorkshop.Publish(dir,"禁止提交",".tmp",file=>{
+                        File.WriteAllText(file,"已生成但取消");
+                        cancel.Cancel();
+                    },cancel.Token);
+                }
+                catch(OperationCanceledException) { stopped=true; }
+                Require(stopped && !File.Exists(Path.Combine(dir,"禁止提交.tmp")),"已取消的文件仍然提交");
+            }
+            bool rejected=false;
+            try
+            {
+                MediaWorkshop.Publish(dir,"失败结果",".tmp",file=>{
+                    File.WriteAllText(file,"校验不通过");
+                    throw new InvalidDataException("模拟校验失败");
+                },CancellationToken.None);
+            }
+            catch(InvalidDataException) { rejected=true; }
+            Require(rejected && !File.Exists(Path.Combine(dir,"失败结果.tmp")),"校验错误仍然提交");
+            Require(Directory.GetFiles(dir,"承影处理中-*").Length==0,"失败或提交前取消遗留临时文件");
+
+            const string generator="-v error -nostdin -n -re -f lavfi -i testsrc2=s=80x40:r=10:d=";
+            using(var cancel=new CancellationTokenSource())
+            {
+                // 同时运行两个本测试自己启动的 FFmpeg，仅取消其中一个。
+                Task<string> other=Task.Run(()=>MediaWorkshop.RunTool("ffmpeg",generator+"1 -f null -"));
+                Task<string> job=Task.Run(()=>MediaWorkshop.Publish(dir,"取消样本",".mp4",file=>{
+                    MediaWorkshop.RunTool("ffmpeg",generator+"15 -c:v libx264 \""+file+"\"",cancel.Token);
+                },cancel.Token),cancel.Token);
+                bool started=SpinWait.SpinUntil(()=>Directory.GetFiles(dir,"承影处理中-*.mp4").Length>0,5000);
+                cancel.Cancel();
+                bool ended=SpinWait.SpinUntil(()=>job.IsCompleted,4000);
+                other.GetAwaiter().GetResult();
+                Require(started && ended && job.IsCanceled,"运行中的 FFmpeg 未能按任务停止");
+                Require(!File.Exists(Path.Combine(dir,"取消样本.mp4")) && Directory.GetFiles(dir,"承影处理中-*").Length==0,
+                    "运行中取消遗留副本或临时文件");
+            }
+        }
+
+        static void RejectInvalidCopy(string file)
+        {
+            bool rejected=false;
+            try { MediaWorkshop.ValidateVideoCopy(file); }
+            catch(InvalidDataException) { rejected=true; }
+            Require(rejected,"无效视频副本未被拦截");
         }
 
         public static void Run(string tempRoot)
@@ -99,10 +164,84 @@ namespace Chengying.Tests
             Fixture("-f lavfi -i testsrc2=s=192x108:r=20:d=1,format=rgba,colorchannelmixer=aa=0.65 -c:v qtrle -pix_fmt argb", anim);
             string alpha = MediaWorkshop.Optimize(anim, dir, 96, 54, 10, false, true);
             CheckVideo(alpha, 96, 54, 10, false, "argb");
+            MediaWorkshop.ValidateVideoCopy(alpha);
+            MediaWorkshop.ValidateVideoCopy(muted);
+            RejectInvalidCopy(png);
+            string fake = Path.Combine(dir,"伪装视频.mp4");
+            File.Copy(png,fake);
+            RejectInvalidCopy(fake);
+            string longer = Path.Combine(dir,"超长测试.mp4");
+            Fixture("-f lavfi -i color=s=64x32:r=1:d=91 -c:v libx264",longer);
+            RejectInvalidCopy(longer);
             string sound = Path.Combine(dir, "静止有声.mov");
             Fixture("-f lavfi -i color=c=blue:s=96x54:r=12:d=1 -f lavfi -i sine=frequency=420:duration=1 -c:v libx264 -c:a aac", sound);
             CheckVideo(MediaWorkshop.Optimize(sound, dir, 192, 108, 30, false, true), 96, 54, 12, true, "yuv420p");
+            Cancellations(dir,video,new[]{bottom,top});
+            Require(original.SequenceEqual(File.ReadAllBytes(video)) && mutedBytes.SequenceEqual(File.ReadAllBytes(muted)),
+                "取消影响了原视频或已完成的副本");
             Require(Directory.GetFiles(dir, "承影处理中-*").Length == 0, "临时文件残留");
+#if WITH_UI
+            ControlDesk.TestMediaFlow(muted);
+#endif
         }
     }
 }
+
+#if WITH_UI
+namespace Chengying
+{
+    using System.Windows.Threading;
+    internal sealed partial class ControlDesk
+    {
+        static void WaitForMedia(Task task)
+        {
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer {Interval=TimeSpan.FromSeconds(5)};
+            timer.Tick+=(s,e)=>frame.Continue=false;
+            timer.Start();
+            task.GetAwaiter().OnCompleted(()=>frame.Continue=false);
+            Dispatcher.PushFrame(frame);
+            timer.Stop();
+            if(!task.IsCompleted)throw new TimeoutException("素材界面未收到任务完成通知。");
+            task.GetAwaiter().GetResult();
+        }
+
+        internal static void TestMediaFlow(string previous)
+        {
+            var old=SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+            var desk=new ControlDesk(true);
+            try
+            {
+                desk.result=previous;
+                desk.mediaError="旧错误";
+                var failed=desk.Make(token=>{throw new InvalidDataException("本次生成失败");});
+                if(desk.result!=previous || desk.mediaError!="旧错误")throw new Exception("开始处理时抹除了上次结果。");
+                desk.Navigate(6);
+                desk.Info("保留诊断提示");
+                WaitForMedia(failed);
+                if(desk.current!=6 || desk.feedback.Text!="保留诊断提示" || desk.mediaError!="本次生成失败" ||
+                    desk.result!=previous || desk.working) throw new Exception("失败后跨页反馈或历史结果异常。");
+                var stop=desk.Make(token=>{token.WaitHandle.WaitOne(2000);token.ThrowIfCancellationRequested();return "异常结果";});
+                desk.ResetMedia();
+                if(!desk.working || desk.result!=previous)throw new Exception("返回时丢弃了运行中的任务。");
+                desk.CancelMedia();desk.CancelMedia();
+                WaitForMedia(stop);
+                if(desk.working || desk.result!=previous || desk.mediaError!="本次生成失败" ||
+                    String.IsNullOrEmpty(desk.mediaNotice)) throw new Exception("取消后历史结果、错误或状态异常。");
+                var success=desk.Make(token=>previous);
+                desk.Navigate(6);
+                desk.Info("第二次诊断");
+                WaitForMedia(success);
+                if(desk.feedback.Text!="第二次诊断" || desk.result!=previous || desk.mediaError!=null || desk.working)
+                    throw new Exception("成功后覆盖其他页提示或未清除历史错误。");
+                desk.ResetMedia();
+                if(desk.result!=null || desk.movie!=null || desk.mediaError!=null || desk.mute || !desk.still ||
+                    desk.widthText!="640" || desk.heightText!="360" || desk.fpsText!="30")
+                    throw new Exception("素材输入未恢复默认值。");
+            }
+            finally {desk.Close();SynchronizationContext.SetSynchronizationContext(old);}
+        }
+    }
+}
+#endif

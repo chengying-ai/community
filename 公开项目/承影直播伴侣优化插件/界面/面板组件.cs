@@ -10,8 +10,6 @@ namespace Chengying
 {
     internal sealed partial class ControlDesk
     {
-        TextBlock windowText;
-        Button fold;
         static Brush B(string hex)
         {
             var brush=new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
@@ -103,13 +101,13 @@ namespace Chengying
             }
             row.Children.Add(line);
             body.Children.Add(new Border{Child=row,Background=filled?B("#ECEAE5"):Brushes.Transparent,
-                Padding=filled?new Thickness(19,17,16,17):new Thickness(4,current==0?18:14,0,current==0?18:14),
+                Padding=filled?new Thickness(19,17,16,17):new Thickness(4,current==0?14:11,0,current==0?14:11),
                 BorderBrush=rule,BorderThickness=new Thickness(0,0,0,filled?0:1),
                 CornerRadius=new CornerRadius(filled?12:0),Margin=filled?new Thickness(0,8,0,9):new Thickness()});
         }
         void Heading(string title,string desc)
         {
-            var h=Label(title,30,true);h.Margin=new Thickness(0,current==0?33:24,0,7);body.Children.Add(h);
+            var h=Label(title,30,true);h.Margin=new Thickness(0,current==0?33:backButton==null?24:12,0,7);body.Children.Add(h);
             var d=Label(desc,15,false,muted);d.LineHeight=24;d.Margin=new Thickness(0,0,0,current==0?23:15);body.Children.Add(d);
         }
         void Help(string text)

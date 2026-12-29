@@ -8,6 +8,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 
@@ -59,8 +60,9 @@ namespace Chengying
             return "\"" + file + "\"";
         }
 
-        internal static string RunTool(string name, string arguments)
+        internal static string RunTool(string name, string arguments, CancellationToken token = default(CancellationToken))
         {
+            token.ThrowIfCancellationRequested();
             var start = new ProcessStartInfo(FindTool(name), arguments) {
                 CreateNoWindow = true, UseShellExecute = false,
                 RedirectStandardOutput = true, RedirectStandardError = true,
@@ -69,19 +71,37 @@ namespace Chengying
             };
             using (var process = Process.Start(start))
             {
-                Task<string> output = process.StandardOutput.ReadToEndAsync();
-                Task<string> errors = process.StandardError.ReadToEndAsync();
-                if (!process.WaitForExit(name == "ffprobe" ? 30000 : 300000))
+                // 在本次后台任务中等待，取消不阻塞 UI，也不会按名称结束其他转码进程。
+                try
                 {
-                    try { process.Kill(); } catch (InvalidOperationException) { }
-                    process.WaitForExit(5000);
-                    throw new TimeoutException("处理素材超时，请改用较短或较小的文件。");
+                    Task<string> output = process.StandardOutput.ReadToEndAsync();
+                    Task<string> errors = process.StandardError.ReadToEndAsync();
+                    var timer = Stopwatch.StartNew();
+                    int limit = name == "ffprobe" ? 30000 : 300000;
+                    while (!process.WaitForExit(80))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (timer.ElapsedMilliseconds >= limit)
+                            throw new TimeoutException("处理素材超时，请改用较短或较小的文件。");
+                    }
+                    token.ThrowIfCancellationRequested();
+                    string error = errors.GetAwaiter().GetResult().Trim();
+                    if (process.ExitCode != 0)
+                        throw new InvalidDataException(name + " 处理失败。" +
+                            (error.Length > 400 ? error.Substring(0, 400) : error));
+                    return output.GetAwaiter().GetResult();
                 }
-                string error = errors.GetAwaiter().GetResult().Trim();
-                if (process.ExitCode != 0)
-                    throw new InvalidDataException(name + " 处理失败。" +
-                        (error.Length > 400 ? error.Substring(0, 400) : error));
-                return output.GetAwaiter().GetResult();
+                finally
+                {
+                    if (!process.HasExited)
+                    {
+                        try { process.Kill(); }
+                        catch (InvalidOperationException) { if (!process.HasExited) throw; }
+                        catch (System.ComponentModel.Win32Exception) { if (!process.HasExited) throw; }
+                        // 进程退出前不能删除其正在写入的文件。
+                        if (!process.WaitForExit(5000)) throw new IOException("工具未能及时退出，请检查临时文件。");
+                    }
+                }
             }
         }
 
@@ -95,8 +115,9 @@ namespace Chengying
         }
 
         // 在目标目录生成临时文件，校验通过后才原子改名。File.Move 不覆盖已有文件。
-        static string Publish(string directory, string stem, string extension, Action<string> writeAndVerify)
+        internal static string Publish(string directory, string stem, string extension, Action<string> writeAndVerify, CancellationToken token)
         {
+            token.ThrowIfCancellationRequested();
             if (String.IsNullOrWhiteSpace(directory)) throw new ArgumentException("请选择副本保存目录。");
             directory = Path.GetFullPath(directory);
             if (directory.StartsWith("\\\\") || !Directory.Exists(directory))
@@ -107,6 +128,7 @@ namespace Chengying
                 writeAndVerify(temp);
                 for (int i = 1; i <= 9999; i++)
                 {
+                    token.ThrowIfCancellationRequested();
                     string suffix = i == 1 ? "" : "（" + i + "）";
                     string target = Path.Combine(directory, stem + suffix + extension);
                     if (File.Exists(target) || Directory.Exists(target)) continue;
@@ -115,11 +137,18 @@ namespace Chengying
                 }
                 throw new IOException("同名副本过多，请换一个保存目录。");
             }
-            finally { if (File.Exists(temp)) File.Delete(temp); }
+            finally
+            {
+                for (int attempt = 0; File.Exists(temp); attempt++)
+                {
+                    try { File.Delete(temp); break; }
+                    catch (IOException) { if (attempt >= 4) throw; Thread.Sleep(80); }
+                }
+            }
         }
 
         // 静态图按原像素对齐，拒绝把动画 PNG 静默压成首帧。
-        static void CheckPng(FileStream stream)
+        internal static void CheckPng(FileStream stream)
         {
             using (var reader = new BinaryReader(stream, Encoding.ASCII, true))
             {
@@ -140,11 +169,12 @@ namespace Chengying
             }
         }
 
-        public static string Merge(string[] layersBottomToTop, string outputDirectory)
+        public static string Merge(string[] layersBottomToTop, string outputDirectory, CancellationToken token = default(CancellationToken))
         {
+            token.ThrowIfCancellationRequested();
             if (layersBottomToTop == null || layersBottomToTop.Length < 2)
                 throw new ArgumentException("请从底层到顶层选择至少两张同尺寸图片。");
-            string[] files = layersBottomToTop.Select(LocalFile).ToArray();
+            string[] files = layersBottomToTop.Select(f => { token.ThrowIfCancellationRequested(); return LocalFile(f); }).ToArray();
             return Publish(outputDirectory, "承影合并图层", ".png", delegate(string temp)
             {
                 Bitmap canvas = null;
@@ -153,6 +183,7 @@ namespace Chengying
                     foreach (var file in files)
                     using (var input = File.OpenRead(file))
                     {
+                        token.ThrowIfCancellationRequested();
                         CheckPng(input);
                         using (var layer = Image.FromStream(input, false, true))
                         {
@@ -171,15 +202,16 @@ namespace Chengying
                             }
                         }
                     }
+                    token.ThrowIfCancellationRequested();
                     using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                         canvas.Save(output, ImageFormat.Png);
                     VerifyPng(temp, canvas.Size, true);
                 }
                 finally { if (canvas != null) canvas.Dispose(); }
-            });
+            }, token);
         }
 
-        static void VerifyPng(string file, Size size, bool alpha)
+        internal static void VerifyPng(string file, Size size, bool alpha)
         {
             using (var stream = File.OpenRead(file))
             using (var image = Image.FromStream(stream, false, true))
@@ -188,7 +220,7 @@ namespace Chengying
                     throw new InvalidDataException("图片尺寸或透明通道校验未通过。");
         }
 
-        sealed class Clip
+        internal sealed class Clip
         {
             public int Width, Height, AudioCount, Frames;
             public double Duration, Fps;
@@ -215,12 +247,12 @@ namespace Chengying
             return parts.Length == 2 && Number(parts[1]) > 0 ? Number(parts[0]) / Number(parts[1]) : 0;
         }
 
-        static Clip Probe(string path)
+        internal static Clip Probe(string path, CancellationToken token)
         {
             string data = RunTool("ffprobe", "-v error " + ReadLocal +
                 "-show_entries format=duration:stream=codec_type,codec_name,pix_fmt,width,height," +
                 "sample_aspect_ratio,avg_frame_rate,r_frame_rate,nb_frames,duration,color_transfer,color_primaries:" +
-                "stream_tags=alpha_mode:stream_disposition=attached_pic:stream_side_data=rotation,side_data_type -of json " + Quote(path));
+                "stream_tags=alpha_mode:stream_disposition=attached_pic:stream_side_data=rotation,side_data_type -of json " + Quote(path), token);
             var root = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(data);
             if (!root.ContainsKey("streams")) throw new InvalidDataException("文件中没有可识别的视频。");
             var streams = ((System.Collections.IEnumerable)root["streams"]).Cast<Dictionary<string, object>>().ToList();
@@ -271,16 +303,36 @@ namespace Chengying
             return clip;
         }
 
+        internal static void ValidateVideoCopy(string path)
+        {
+            ValidateVideoCopy(path, CancellationToken.None);
+        }
+
+        internal static void ValidateVideoCopy(string path, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            string file = LocalFile(path);
+            string extension = Path.GetExtension(file).ToLowerInvariant();
+            if (extension != ".mov" && extension != ".mp4")
+                throw new InvalidDataException("直播视频素材仅可替换为 MP4 或 MOV 副本，PNG 请单独添加为图片。");
+            using (File.OpenRead(file))
+            {
+                Clip clip = Probe(file, token);
+                if (clip.Duration > 90.1 || clip.Width > 8192 || clip.Height > 8192)
+                    throw new InvalidDataException("请使用不超过 90 秒、宽高均不超过 8192 像素的视频副本。");
+            }
+        }
+
         static string Input(Clip clip, string path)
         {
             return Command + ReadLocal + clip.Decoder + "-i " + Quote(path) + " -map 0:v:0 ";
         }
 
         // 不以采样帧、平均亮度或缩放后的画面判静。所有解码帧相同才转换为 PNG。
-        static string[] FrameHashes(string input, string filter)
+        static string[] FrameHashes(string input, string filter, CancellationToken token)
         {
             string result = RunTool("ffmpeg", input + "-an " + filter +
-                " -fps_mode passthrough -c:v rawvideo -threads:v 1 -f framehash -hash sha256 pipe:1");
+                " -fps_mode passthrough -c:v rawvideo -threads:v 1 -f framehash -hash sha256 pipe:1", token);
             var rows = result.Split('\n').Where(s => !String.IsNullOrWhiteSpace(s) && s[0] != '#')
                 .Select(s => s.Split(',').Last().Trim()).ToArray();
             if (rows.Length == 0 || rows.Any(s => s.Length != 64))
@@ -289,8 +341,9 @@ namespace Chengying
         }
 
         public static string Optimize(string input, string outputDirectory, int maxWidth, int maxHeight,
-            int maxFps, bool mute, bool stillToPng)
+            int maxFps, bool mute, bool stillToPng, CancellationToken token = default(CancellationToken))
         {
+            token.ThrowIfCancellationRequested();
             if (maxWidth < 2 || maxHeight < 2 || maxWidth > 8192 || maxHeight > 8192 || maxFps < 1 || maxFps > 60)
                 throw new ArgumentException("宽高上限应为 2 到 8192 像素，帧率上限应为 1 到 60。");
             input = LocalFile(input);
@@ -298,7 +351,7 @@ namespace Chengying
             if (tools.Length > 0) throw new FileNotFoundException(tools);
             using (File.Open(input, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                Clip source = Probe(input);
+                Clip source = Probe(input, token);
                 if (source.Duration > 90.001 || source.Width > 8192 || source.Height > 8192)
                     throw new InvalidDataException("轻量副本仅用于不超过 90 秒、宽高均不超过 8192 像素的装饰视频。");
                 bool keepAudio = !mute && source.AudioCount > 0;
@@ -306,7 +359,7 @@ namespace Chengying
                 bool still = false;
                 if (stillToPng && !keepAudio)
                 {
-                    string[] hashes = FrameHashes(read, "");
+                    string[] hashes = FrameHashes(read, "", token);
                     if (source.Frames > 0 && hashes.Length != source.Frames)
                         throw new InvalidDataException("视频帧数与文件记录不符，已跳过转换。");
                     still = hashes.All(h => h == hashes[0]);
@@ -322,16 +375,16 @@ namespace Chengying
                 if (still)
                     return Publish(outputDirectory, stem + "（静帧）", ".png", delegate(string temp)
                     {
-                        RunTool("ffmpeg", read + "-an -vf " + resize + " -frames:v 1 -pix_fmt rgba -update 1 " + Quote(temp));
+                        RunTool("ffmpeg", read + "-an -vf " + resize + " -frames:v 1 -pix_fmt rgba -update 1 " + Quote(temp), token);
                         VerifyPng(temp, new Size(width, height), source.Alpha);
                         if (source.Alpha)
                         {
-                            string expected = FrameHashes(read, "-frames:v 1 -vf " + resize + ",format=rgba,alphaextract")[0];
+                            string expected = FrameHashes(read, "-frames:v 1 -vf " + resize + ",format=rgba,alphaextract", token)[0];
                             string actual = FrameHashes(Command + "-protocol_whitelist file -f image2 -pattern_type none -i " +
-                                Quote(temp) + " -map 0:v:0 ", "-vf alphaextract")[0];
+                                Quote(temp) + " -map 0:v:0 ", "-vf alphaextract", token)[0];
                             if (actual != expected) throw new InvalidDataException("静帧透明度校验未通过。");
                         }
-                    });
+                    }, token);
 
                 string audio = keepAudio ? "-map 0:a -c:a aac -b:a 160k " : "-an ";
                 bool copy = source.CanCopyVideo && !source.Alpha && source.Fps <= maxFps &&
@@ -341,8 +394,8 @@ namespace Chengying
                 return Publish(outputDirectory, stem + "（轻量副本）", source.Alpha ? ".mov" : ".mp4", delegate(string temp)
                 {
                     RunTool("ffmpeg", read + audio + "-map_metadata -1 -map_chapters -1 " + encode +
-                        "-movflags +faststart " + Quote(temp));
-                    Clip result = Probe(temp);
+                        "-movflags +faststart " + Quote(temp), token);
+                    Clip result = Probe(temp, token);
                     double tolerance = Math.Max(0.1, 1.1 / Math.Min(source.Fps, maxFps));
                     if (result.Width != width || result.Height != height || result.Fps > maxFps + 0.01 ||
                         result.AudioCount != (keepAudio ? source.AudioCount : 0) || result.Alpha != source.Alpha ||
@@ -351,12 +404,12 @@ namespace Chengying
                     string decoded = Input(result, temp);
                     if (source.Alpha)
                     {
-                        string[] expected = FrameHashes(read, "-vf " + filter + ",format=argb,alphaextract");
-                        string[] actual = FrameHashes(decoded, "-vf alphaextract");
+                        string[] expected = FrameHashes(read, "-vf " + filter + ",format=argb,alphaextract", token);
+                        string[] actual = FrameHashes(decoded, "-vf alphaextract", token);
                         if (!expected.SequenceEqual(actual)) throw new InvalidDataException("透明层逐帧校验未通过。");
                     }
-                    RunTool("ffmpeg", decoded + "-map 0:a? -f null -");
-                });
+                    RunTool("ffmpeg", decoded + "-map 0:a? -f null -", token);
+                }, token);
             }
         }
     }

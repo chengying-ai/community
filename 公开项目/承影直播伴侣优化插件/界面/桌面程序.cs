@@ -16,7 +16,7 @@ using System.Reflection;
 [assembly: AssemblyTitle("承影直播伴侣优化插件")]
 [assembly: AssemblyProduct("承影直播伴侣优化插件")]
 [assembly: AssemblyCompany("承影社区")]
-[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.2.1.0")]
 
 namespace Chengying
 {
@@ -112,14 +112,14 @@ namespace Chengying
                 active=Enabled("已开启优化") && !OnlyAi && runtime!=null && runtime.CanControl && runtime.Build==MateConfig.Supported;
                 if(active)elapsed.Start();
                 clock.Interval=TimeSpan.FromSeconds(2);
-                clock.Tick+=(s,e)=>{if(IsVisible || active)Sample();if(pending.Count>0)Safe(()=>CheckWaiting(DateTime.UtcNow,MateBusy()));};
+                clock.Tick+=(s,e)=>{if(IsVisible || active)Sample();if(!choosingClose && pending.Count>0)Safe(()=>CheckWaiting(DateTime.UtcNow,MateBusy()));};
                 Loaded+=(s,e)=>{
                     InitTray();Safe(ResumeWaiting);Sample();clock.Start();
                     if(tray!=null && Environment.GetCommandLineArgs().Skip(1).Contains("--tray"))WindowState=WindowState.Minimized;
                 };
-                StateChanged+=(s,e)=>{ if (WindowState==WindowState.Minimized && tray!=null) Hide(); };
-                Closing+=RequestClose;
             }
+            StateChanged+=(s,e)=>{ if (WindowState==WindowState.Minimized && TrayReady) Hide(); };
+            if(!test)Closing+=RequestClose;
             var firstNotice=feedback.Text;
             Navigate(0);
             if(!String.IsNullOrEmpty(firstNotice))Info(firstNotice);
@@ -139,7 +139,7 @@ namespace Chengying
                 var menu=new Forms.ContextMenuStrip();
                 menu.Items.Add("打开控制台",null,(s,e)=>OpenDesk());
                 menu.Items.Add("收起 / 展开伴侣",null,(s,e)=>Safe(WindowCommand));
-                menu.Items.Add("退出并还原临时调整",null,(s,e)=>Close());
+                menu.Items.Add("退出并还原临时调整",null,(s,e)=>ExitFromTray());
                 tray.ContextMenuStrip=menu;
                 tray.DoubleClick+=(s,e)=>OpenDesk();
             }
@@ -148,7 +148,11 @@ namespace Chengying
             if(shortcut && current==0 && feedback.Text.StartsWith("设置好后"))Info("Ctrl + Shift + F10　收起或展开伴侣　　 Ctrl + Enter　应用本页更改");
         }
 
-        void OpenDesk() { Show(); WindowState=WindowState.Normal; Activate(); Sample(); }
+        void OpenDesk()
+        {
+            if(choosingClose)return;
+            Show(); WindowState=WindowState.Normal; Activate(); Sample();
+        }
         void SetShortcut(bool on)
         {
             if (source==null) return;

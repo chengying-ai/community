@@ -32,6 +32,7 @@ namespace Chengying.Tests
 #if WITH_UI
                 check("等待保存与恢复",WaitingTests.Run);
                 check("桌面页面和状态", DesktopTests.Run);
+                check("关闭选择、托盘恢复和直接退出", CloseTests.Run);
 #endif
                 return 0;
             }

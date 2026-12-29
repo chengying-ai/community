@@ -39,7 +39,7 @@ namespace Chengying
             if(!StartTray(runtime.LauncherPath)) {Info("轻量托盘没有就绪，已保留当前控制台。");return;}
             options["已开启优化"]=false;
             try{SaveOptions();}catch(Exception){ }
-            Close();
+            FinishExit();
         }
 
         internal bool StartTray(string launcherPath)

@@ -137,7 +137,7 @@ namespace Chengying
                     last.Status="暂时无法调整伴侣窗口，请检查它是否仍在运行。";
                 }
             }
-            if(windowTiming.HideAssistant && tray!=null && IsVisible && !working && !CaptureBusy && !IsActive &&
+            if(windowTiming.HideAssistant && !choosingClose && TrayReady && IsVisible && !working && !CaptureBusy && !IsActive &&
                 !OwnedWindows.Cast<Window>().Any(w=>w.IsVisible))
                 WindowState=WindowState.Minimized;
             SetDeadline(windowTiming.Delay);

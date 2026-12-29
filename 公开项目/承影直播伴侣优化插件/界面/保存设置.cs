@@ -15,6 +15,9 @@ namespace Chengying
         bool OnlyAi { get {return Enabled("仅管理 AI");} }
         void ReadOptions(Dictionary<string,string> saved)
         {
+            string closeMode;
+            closeBehavior=saved!=null && saved.TryGetValue("关闭窗口时",out closeMode)
+                ? ParseBehavior(closeMode) : CloseBehavior.Ask;
             if(saved!=null)
                 foreach(var pair in saved.Where(p=>p.Key.StartsWith("选项/",StringComparison.Ordinal)))
                     options[pair.Key.Substring(3)]=pair.Value=="1";
@@ -32,6 +35,7 @@ namespace Chengying
         {
             if(testing)return;
             var saved=new Dictionary<string,string>{{"启动器",launcher},{"游戏",game},{"工具目录",toolDir},{"游戏列表",GameListText()}};
+            saved["关闭窗口时"]=closeBehavior.ToString();
             foreach(var pair in options)saved["选项/"+pair.Key]=pair.Value?"1":"0";
             string json=new JavaScriptSerializer().Serialize(saved);
             string temp=PrefFile+"."+Guid.NewGuid().ToString("N")+".tmp";

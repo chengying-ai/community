@@ -51,6 +51,7 @@ namespace Chengying
         void SetupPage()
         {
             Heading("连接设置","没找到直播伴侣时，手动选择你平时用来启动它的程序。");
+            CloseSetting();
             Row("直播伴侣",runtime==null?"未连接，请选择安装目录下的启动器。":launcher,
                 Btn("选择程序",()=>{
                     if(pending.Count>0||CaptureBusy){Info("有设置还没保存，请先处理。");return;}
@@ -67,7 +68,7 @@ namespace Chengying
             Row("仅管理伴侣 AI","只管本机识别，暂停其余运行优化。",Switch("仅管理 AI",OnlyAi,SetAiOnly));
             Row("界面动效","切换页面时平滑过渡。",Switch("界面动效",Enabled("界面动效"),v=>{options["界面动效"]=v;SaveOptions();}));
             Actions(Btn("备份与还原",()=>OpenChild(4)),Btn("从文件检查设置",()=>OpenChild(1)),Btn("使用说明",()=>OpenChild(19)));
-            Help("承影直播伴侣优化插件  0.2.0  ·  本地预览版\n"+Original);
+            Help("承影直播伴侣优化插件  0.2.1  ·  预览版\n"+Original);
             Actions(Btn("查看原视频",()=>System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Video){UseShellExecute=true})));
         }
         string diagnostics="";

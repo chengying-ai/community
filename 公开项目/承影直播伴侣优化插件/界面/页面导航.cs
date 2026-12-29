@@ -128,32 +128,9 @@ namespace Chengying
             if(windowDraft!=null && windowDraft.Any(x=>x.Key!=LoginStart && Choice(x.Key)!=x.Value))return true;
             return guardDraft!=null && guardDraft.Any(x=>Enabled(x.Key)!=x.Value);
         }
-        void RequestClose(object sender,System.ComponentModel.CancelEventArgs e)
-        {
-            if(pending.Count>0 && !exitAfterCancel)
-            {
-                if(!IsVisible)OpenDesk();
-                if(!Confirm("还有设置在等待保存。下次启动插件时，会询问是否继续。现在退出吗？")){e.Cancel=true;return;}
-            }
-            if(!working && !CaptureBusy)
-            {
-                if(!testing && !exitAfterCancel && Unsaved() && !Confirm("还有没点「应用」的选择。退出会放弃这些选择，已经保存的内容不受影响。确定退出吗？"))e.Cancel=true;
-                return;
-            }
-            e.Cancel=true;
-            if(exitAfterCancel)return;
-            if(!IsVisible)OpenDesk();
-            if(Confirm("素材还在处理。取消本次处理并退出插件？原素材不会被修改。"))
-            {
-                if(!working && !CaptureBusy){e.Cancel=false;return;}
-                exitAfterCancel=true;
-                Info("正在停止本次任务，清理后退出。");
-                CancelMedia();CancelCapture();
-            }
-        }
         void MediaFinished()
         {
-            if(exitAfterCancel && !working && !CaptureBusy)Dispatcher.BeginInvoke(new Action(Close));
+            if(exitAfterCancel && !working && !CaptureBusy)Dispatcher.BeginInvoke(new Action(FinishExit));
         }
         void OpenFolder(string file)
         {

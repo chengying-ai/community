@@ -18,9 +18,9 @@
 
 ### 承影AI公开交流1群
 
-用微信扫描下方二维码入群，也可以[打开群二维码原图](https://raw.githubusercontent.com/chengying-ai/community/main/.github/联系方式/承影AI公开交流1群.png)。此群码在 **2026 年 12 月 30 日前**有效。群码过期后，可以通过承影社区的抖音粉丝群获取邀请。
+用微信扫描下方二维码入群，也可以[打开群二维码原图](https://raw.githubusercontent.com/chengying-ai/community/main/.github/联系方式/承影AI公开交流1群.png)。此群码在 **2027 年 1 月 7 日前**有效。群码过期后，可以通过承影社区的抖音粉丝群获取邀请。
 
-[![承影AI公开交流1群的微信入群二维码，2026 年 12 月 30 日前有效](./.github/联系方式/承影AI公开交流1群.png)](./.github/联系方式/承影AI公开交流1群.png)
+[![承影AI公开交流1群的微信入群二维码，2027 年 1 月 7 日前有效](./.github/联系方式/承影AI公开交流1群.png)](./.github/联系方式/承影AI公开交流1群.png)
 
 ### 承影开源互助1群
 

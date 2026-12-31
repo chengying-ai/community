@@ -1,0 +1,19 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node 打包交互.mjs"
+  },
+  "dependencies": {
+    "@remotion/player": "4.0.539",
+    "clsx": "2.1.1",
+    "esbuild": "0.28.1",
+    "framer-motion": "12.23.24",
+    "gsap": "3.14.2",
+    "motion": "12.23.24",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "4.0.539",
+    "tailwind-merge": "3.4.0"
+  }
+}

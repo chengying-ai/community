@@ -1,0 +1,53 @@
+const paths = {
+  bookmark:'M6 4a1.8 1.8 0 0 1 1.8-1.8h8.4A1.8 1.8 0 0 1 18 4v17l-6-4-6 4z',
+  plusbox:'M3 3h6v6H3zM3 15h6v6H3zM15 15h6v6h-6zM18 3v6M15 6h6',
+  browser:'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18M6.5 7h.1M9.5 7h.1',
+  arrow:'M3 12h17M14 6l6 6-6 6',
+  diagonal:'M5 19 19 5M6 5h13v13',
+  shuffle:'M3 6h2q3 0 7 6t7 6h2m-3-3 3 3-3 3M3 18h2q3 0 4.5-3.3M14 9q2-3 5-3h2m-3-3 3 3-3 3',
+  all: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  ui: 'M3 5h8v6H3zM3 15h8v4H3zM15 5h6v14h-6z',
+  page: 'M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 9h18M9 9v11',
+  pointer: 'm7 7 14 5-6.3 2.2L12 21ZM3 3l1.5 1.5M10 2l-.5 2M2 10l2-.5M4 16l1.5-1.8M16 4l-1.8 1.5',
+  effect: 'M9.5 4c0 6-3 9-7 9 4 0 7 3 7 8 0-5 3-8 7-8-4 0-7-3-7-9ZM18 2v6M15 5h6M19 16v4M17 18h4',
+  icon:'M8 2l5 8H3ZM3.5 14.5H11V22H3.5ZM22 18a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM16 7h5M18.5 4.5v5',
+  video:'M3 4h18v16H3zM3 8h18M8 4 5 8M14 4l-3 4M20 4l-3 4M10 12l4 2-4 2z',
+  play:'M7 4l13 8-13 8z',
+  pause:'M8 5v14M16 5v14',
+  image:'M3 5h18v14H3ZM3 17l6-6 4 4 3-3 5 5M14.5 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
+  code:'m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16',
+  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',
+  chevron:'m7 10 5 5 5-5',
+  close:'M6 6l12 12M6 18 18 6',
+  expand:'M4 10V4h6M20 14v6h-6M14 4h6v6M4 14v6h6',
+  layers:'m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  box:'m3 7 9-5 9 5-9 5zM3 7v10l9 5 9-5V7M12 12v10M7.5 4.5l9 5',
+  balance:'M12 3v17M6 20h12M3 6h18M6 6l-4 8q4 4 8 0L6 6Zm12 0-4 8q4 4 8 0l-4-8Z',
+  left:'m15 5-7 7 7 7',
+  right:'m9 5 7 7-7 7',
+  back:'M20 12H4m7-7-7 7 7 7',
+  refresh:'M4 10a8.5 8.5 0 1 1 2 8M4 4v6h6',
+  sync:'M20 8a9 9 0 0 0-15-2L3 9m0-5v5h5M4 16a9 9 0 0 0 15 2l2-3m0 5v-5h-5',
+  history:'M3 9a9 9 0 1 1 .4 7M3 4v5h5M12 7v5l3 2',
+  sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5',
+  moon:'M20.7 14a9 9 0 1 1-10.3-11A8 8 0 0 0 20.7 14Z',
+  menu:'M3 5h18M3 12h18M3 19h18',
+  dense:'M4 4h3v3H4zM10.5 4h3v3h-3zM17 4h3v3h-3zM4 10.5h3v3H4zM10.5 10.5h3v3h-3zM17 10.5h3v3h-3zM4 17h3v3H4zM10.5 17h3v3h-3zM17 17h3v3h-3z',
+  copy:'M8 8h12v13H8zM4 16V3h12',
+  send:'M8 16 20 4M11 4h9v9M19 16v4H4V5h4',
+  check:'m4 12 5 5L20 6',
+  tag:'M3 3h9l10 10-9 9L3 12zM8 7.5v1',
+  storage:'M21 6a9 3.5 0 1 1-18 0 9 3.5 0 1 1 18 0ZM3 6v12a9 3.5 0 1 0 18 0V6M3 12a9 3.5 0 1 0 18 0',
+  filter:'M3 7h8M16 7h5M3 17h4M12 17h9M16 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M12 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
+  warning:'m12 2 10.5 18h-21ZM12 9v4M12 16v.4',
+  eye:'M2 12Q12-3 22 12 12 27 2 12ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
+  more:'M5 12h.1M12 12h.1M19 12h.1',
+}
+export type SymbolName = keyof typeof paths
+export const categoryIcons: Record<string, SymbolName> = {
+  'UI组件':'ui', '页面布局':'page', '交互动效':'pointer', '视觉特效':'effect', '图标':'icon', '视频动效':'video',
+}
+export const previewIcons = {交互:'pointer', 播放:'play', 静态:'image', 源码:'code'} as const
+export function Icon({name, size=17}: {name: SymbolName, size?: number}){
+  return <svg viewBox="0 0 24 24" width={size} height={size} stroke="currentColor" strokeWidth={name==='more'?3:1.7} fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]}/></svg>
+}

@@ -1,0 +1,20 @@
+{
+  "csuyincs-creator/dawnui": "界面",
+  "shadcn-ui/ui": "界面",
+  "uiverse-io/galaxy": "界面",
+  "markmead/hyperui": "界面",
+  "cosscom/ui": "界面",
+  "kokonut-labs/kokonutui": "界面",
+  "DavidHDev/react-bits": "动效",
+  "magicuidesign/magicui": "动效",
+  "ibelick/motion-primitives": "动效",
+  "imskyleen/animate-ui": "动效",
+  "paper-design/shaders": "动效",
+  "pqoqubbw/icons": "动效",
+  "lucide-icons/lucide": "动效",
+  "heygen-com/hyperframes": "视频",
+  "Remocn/remocn": "视频",
+  "shadcn-labs/snapcn": "视频",
+  "degueba/onda": "视频",
+  "riaz37/remotion-ui": "视频"
+}

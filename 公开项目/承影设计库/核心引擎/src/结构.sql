@@ -1,0 +1,18 @@
+PRAGMA journal_mode=DELETE;
+PRAGMA synchronous=FULL;
+PRAGMA temp_store=MEMORY;
+CREATE TABLE sources(repo TEXT PRIMARY KEY,meta TEXT NOT NULL);
+CREATE TABLE files(repo TEXT, path TEXT, oid TEXT, hash TEXT, bytes INTEGER, PRIMARY KEY(repo,path)) WITHOUT ROWID;
+CREATE TABLE items(id TEXT UNIQUE, title TEXT, category TEXT, rank INTEGER, card TEXT);
+CREATE TABLE variants(id TEXT PRIMARY KEY,asset TEXT NOT NULL REFERENCES items(id),repo TEXT REFERENCES sources(repo),entry TEXT,hash TEXT,preview TEXT,policy TEXT,syntax TEXT,family TEXT,data TEXT);
+CREATE TABLE render(id TEXT PRIMARY KEY REFERENCES variants(id), payload TEXT);
+CREATE TABLE tags(tag TEXT,asset TEXT,PRIMARY KEY(tag,asset)) WITHOUT ROWID;
+CREATE TABLE similar(a TEXT,b TEXT,reason TEXT,PRIMARY KEY(a,b)) WITHOUT ROWID;
+CREATE TABLE metadata(k TEXT PRIMARY KEY,v TEXT);
+CREATE VIRTUAL TABLE search USING fts5(title,keywords,content='',tokenize='unicode61',prefix='2 3');
+CREATE INDEX family ON variants(asset);
+CREATE INDEX per_source ON variants(repo,policy,preview,asset);
+CREATE INDEX policies ON variants(policy,asset);
+CREATE INDEX previews ON variants(preview,asset);
+CREATE INDEX order_index ON items(rank);
+CREATE INDEX categories ON items(category,rank);

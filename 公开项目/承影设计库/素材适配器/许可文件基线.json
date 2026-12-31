@@ -1,0 +1,108 @@
+{
+  "2ec47974729d88ce6fa8de358b36022c6085b01e": {
+    "LICENSE.md": "80df61dc38c8a95feae9aaf533eb69ba8c4cae9c",
+    "process/LICENSE-instrument-serif": "a39b7e09b2a12f04fe95fbf9f21a26443f7bef30",
+    "site/dawn/fonts/LICENSE-instrument-serif": "a39b7e09b2a12f04fe95fbf9f21a26443f7bef30",
+    "registry/components/notice-stack.html": "584499a34ea77b907d353da397344eabfc53196f",
+    "site/dawn/vendor/lenis/LICENSE": "7a85c84e82bf64911f00bb48fc81311f13128026",
+    "site/dawn/vendor/lil-gui/LICENSE.md": "7641876a77701931ecaa2a4fca4270b76de530e7",
+    "site/dawn/vendor/three/LICENSE": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7"
+  },
+  "00d00f6a6c64c5854dcfa5be1351d9f00c57383c": {
+    "LICENSE.md": "fad4d887a681dd49233e5ed01ee2c7a1513089a0",
+    "packages/registry/test/fixtures/frameworks/remix-indie-stack/LICENSE.md": "8ed8d952958be5199a25e340b5d8d3c890f61045",
+    "packages/registry/test/fixtures/transform-corpus/third-party--card-actions.tsx": "3c588d4111fe6121ba5ffe5f54e986bcfaba36a0",
+    "packages/registry/test/fixtures/transform-corpus/third-party--license-panel.tsx": "7a711108bd1b41bc4bc7779cf8763074352eb055",
+    "packages/registry/test/fixtures/transform-corpus/third-party--middleware.ts": "90c46e248cdfacf354f03a8a13af622e934588ef"
+  },
+  "adbd2adde0a299a3956ea288fb444ec01891ca41": {
+    "LICENSE": "f6c794ca60b0f6f02588f6ed8138972f2215b35a"
+  },
+  "bd3c26a53b55d9704669987dc20e10fadc1a9361": {
+    ".agents/skills/frontend-design/LICENSE.txt": "f433b1a53f5b830a205fd2df78e2b34974656c7b",
+    "LICENSE": "83d649d1d003c5431a6ab870147e73972ec1ebbb"
+  },
+  "aede69db2617f2db280be19bc2628630eafe0517": {
+    "LICENSE": "26ada3d446b25fd81fbb23f593d748400c0a4ea5",
+    "apps/origin/LICENSE.md": "efa4dcc84c18cebe01f9d3c1b53d92fc5e9c0bec"
+  },
+  "7ee12c6b8e8c9a36c1ea9b61f985dcab5ba9c181": {
+    "LICENSE": "c5ec4f31444e458c6662d6fecd38c01b9afe42db",
+    "lib/og/fonts/LICENSE.txt": "8d003fec6b8a0f9f866ab1038579b6ea20926ac4"
+  },
+  "9dccc7e0f435e05c78c1464bce375cd37281b7d1": {
+    "LICENSE.md": "4069ce9d0ef1a712c93d6ce48ade5d5667e0f5ee",
+    "src/assets/fonts/OFL.txt": "8266a03a7def3f5c28de043f579775f7e6671acf",
+    "src/tools/shape-magic/THIRD_PARTY_NOTICES.md": "07733987911a755341a55921bd9a7decfe092c6c",
+    "src/tools/texture-lab/THIRD_PARTY_NOTICES.md": "3c89b6e1d4f185a6ebc538fc88df22835805d127"
+  },
+  "09eb415382a431f5e635fa4973e9dd060cb898d0": {
+    "LICENSE.md": "30efc351ba9c469535dc012930ba6ee30c23f957"
+  },
+  "120f64f6ca60348e251f929e9c81f11ccbe45eda": {
+    "LICENCE.md": "1a911b3bb726a0ceb00a6270853fdab52dff598d"
+  },
+  "43ac1f4d356eb0c2fd162a45d0b4e735a948a5fb": {
+    "LICENSE.md": "4c99063f507027c06af430d54c5b3cf167be51d7",
+    "packages/cli/LICENSE.md": "4c99063f507027c06af430d54c5b3cf167be51d7",
+    "packages/react/LICENSE.md": "4c99063f507027c06af430d54c5b3cf167be51d7",
+    "packages/vue/LICENSE.md": "4c99063f507027c06af430d54c5b3cf167be51d7",
+    "skills/animate-ui/NOTICE.md": "ad71131d95b041b0b750eee6287cce03623389a1"
+  },
+  "6a745ab08e96aadab785e52923bab84d41a5f9fe": {
+    "LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+    "packages/shaders-react/LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+    "packages/shaders/LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+    "NOTICE": "6bb1b73ec7aef447ad4777c70d9e6609bace6f6c",
+    "packages/shaders-react/NOTICE": "f7d7808bef12eea9110a9aac5104415232333d79",
+    "packages/shaders/NOTICE": "f7d7808bef12eea9110a9aac5104415232333d79"
+  },
+  "c7324af9a2c391b3f9e99694ba6e2b9650603e44": {
+    "LICENSE": "6148b13f96d4f184806bb27116d46b27062bba5b"
+  },
+  "6f86565e1bb5cd31eac606e87aa40369bf71b652": {
+    "LICENSE": "718bb3f0e44153809972abed31839375804bf652",
+    "docs/license.md": "ee82f244fc84c825859c1e9b78060b01d6fa3e4a",
+    "packages/svelte/scripts/license.mts": "797a46fef39a1080f72c0708e15d79abbddf8a26"
+  },
+  "28237ed7e82f60b412720f2ec8e76fe97b20c9ff": {
+    "CREDITS.md": "ec48be2b08d241b5ea56dbaf3ac61e04a9a3a8aa",
+    "LICENSE": "ae06b37e1c5116ccfaa615ac25ec1aabf5658d8c",
+    "packages/producer/tests/hdr-regression/NOTICE.md": "5529f2233c94a1678b580fa75fd9f1e073aaff77",
+    "packages/producer/tests/vfr-screen-recording/NOTICE.md": "6c2635f73281751f74b7e2349438eb0b135518ae",
+    "packages/share/src/sources/contract/LICENSE-Unicode.txt": "56da58912807030b451a4700687d5bd02c72d6ed",
+    "skills/hyperframes/assets/frame-presets/code-editorial/fonts/OFL-inter.txt": "40589daa9de8bc96606292ea0be712ff0f0626eb",
+    "skills/hyperframes/assets/frame-presets/code-editorial/fonts/OFL-eb-garamond.txt": "da3ca89595df81b16855b86a4d0d370f34a908fa",
+    "registry/blocks/weight-wave/assets/fonts/OFL.txt": "d4361a99fe5b5091c2a7596ee55818da51373a3d",
+    "skills/community/agent-wrapped/assets/CREDITS.txt": "0ce34914ee8f54a94697215bc6aa94a23f85fd2f",
+    "skills/community/agent-wrapped/assets/claude/CREDITS.txt": "589372be87635e17db5930a009ef652ef8e6195c",
+    "skills/hyperframes/assets/frame-presets/code-editorial/fonts/OFL-jetbrains-mono.txt": "8f7ed671137e7a27c646ead86f45d5cb4875f459",
+    "skills/media-use/audio/assets/sfx/CREDITS.md": "750d6e83934164d6cb38f6cc96269104dc4695b4"
+  },
+  "f207d45b46d410ee626d5faf808827fd8de6eb11": {
+    "LICENSE": "23fc9c82d7901b45351edda5b42dd0f0c401733b",
+    "app/(home)/inspired-by/credits-config.ts": "1a319edc5da52dc73f4d123966b5083227157f09",
+    "app/(home)/inspired-by/credits.json": "0b66039a4d4d697f2d9f43068e6537cc566f988e",
+    "app/(home)/inspired-by/credits.tsx": "140123aa0c76cfcc98d5b843b597e6ed832ac060",
+    "app/(home)/sponsors/components/credits.tsx": "47be344d6aaba0af62a9c3a9f841a4cf4e053b9b",
+    "app/(home)/sponsors/components/credits/credits-roll.tsx": "274ea6a078f3cfd4028c4db52840043c7e44842d",
+    "app/lab/inspired-by/credits-lab.tsx": "1db6df396935d10fa9cbce8f82f51f42b6a547ba"
+  },
+  "757991ebd46f653f672de437f71108b20a008ccc": {
+    "LICENSE": "ff8f75ddf359bee1d09f5de5f25bab91ddbf8b16",
+    "content/docs/getting-started/license.mdx": "bda46bc7c22a6168075ccc8aac69ee836a0643a3",
+    "skills/remotion-explainer-video/THIRD_PARTY_NOTICES.md": "d3a95d79513e2701320460dab54a1f90619b7d34",
+    "skills/remotion-kinetic-typography/THIRD_PARTY_NOTICES.md": "dd1d5e5d6f91b5a4730e679a33c16a913049541d",
+    "skills/remotion-launch-video/THIRD_PARTY_NOTICES.md": "1fe94f2be67497e4fdf36007c256a779217f8b0e",
+    "skills/remotion-product-demo/THIRD_PARTY_NOTICES.md": "1fe94f2be67497e4fdf36007c256a779217f8b0e",
+    "skills/remotion-logo-animation/THIRD_PARTY_NOTICES.md": "0c21c9cef252b853987424e636bf5e23388395f8",
+    "skills/remotion-motion-graphics/THIRD_PARTY_NOTICES.md": "0c21c9cef252b853987424e636bf5e23388395f8"
+  },
+  "3c814051269597b31fee1603bef7ccfb93d091b6": {
+    "LICENSE": "74436cdb70b66cabdcd2197755fd5670251615f0"
+  },
+  "5f5d7da369c183de7641b4366f08a88cebd43b92": {
+    "LICENSE": "def0b4e072346a476e2161d1fa2bb3fa624ba0f9",
+    "apps/web/showcase/supabase-demo/src/audio/CREDITS.md": "ff9cbb553974829aadef741d10bde17db732255b"
+  }
+}

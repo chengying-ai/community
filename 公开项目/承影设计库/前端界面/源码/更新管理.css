@@ -1,0 +1,127 @@
+/* 小窗口也保留来源和帮助，窄屏列表的分区切换移到第二行。 */
+@media(max-width:810px){
+  .utilities .origin-count{font-size:12px;padding:0 7px;gap:5px;border:0}
+  html:not(.desktop) .bar-inner .brand-title{display:none}
+}
+@media(max-width:540px){
+  .bar-inner,.bar-inner:has(.top-switch){gap:5px}
+  .bar-inner .brand{gap:0}
+  .bar-inner .brand img{width:28px;height:28px}
+  .app .topnav button{padding-inline:7px;font-size:13px;white-space:nowrap}
+  .app .utilities .icon{width:29px}
+  .utilities .origin-count{padding-inline:4px}
+  .light-switch{margin-inline:2px}
+}
+@media(max-width:452px){
+  .app{--unit:10px}
+  .app:has(.top-switch){--bar:96px}
+  .bar-inner:has(.top-switch){display:grid;grid-template-columns:auto 1fr;grid-template-rows:48px 38px;gap:0}
+  .bar-inner .top-switch{grid-row:2;grid-column:1/-1}
+  .bar-inner .top-switch .switcher button{padding-inline:18px}
+  .app .bar-inner .brand-title{display:none}
+  .app .topnav button{padding-inline:4px}
+}
+@media(max-width:360px){
+  .topnav button svg{display:none}
+  .app .utilities .icon{width:27px}
+  .app .bar-inner{gap:3px}
+}
+.board-empty{width:100%;padding:42px 0;color:#e0e0e0;font-size:14px}
+.app .update-toggle[aria-busy=true]{color:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+  .update-toggle[aria-busy=true] svg,.sync-overview h3 svg{animation:sync-spin 1.5s linear infinite}
+  @keyframes sync-spin{to{transform:rotate(360deg)}}
+}
+.library-panel{
+  --pad:26px;
+  border:0;padding:0;overflow:hidden;background:var(--surface);color:var(--ink);
+  width:min(724px,94vw);max-width:none;max-height:none;border-radius:22px;
+  box-shadow:0 16px 60px #0003;font-size:14px
+}
+.library-panel.help{width:min(470px,94vw)}
+.library-panel::backdrop{background:#10121363;backdrop-filter:blur(6px)}
+.panel-content{display:flex;flex-direction:column;max-height:min(88dvh,925px)}
+.panel-content>header{flex:none;display:flex;align-items:center;gap:14px;padding:17px calc(var(--pad) - 7px) 15px var(--pad);border-bottom:1px solid var(--line)}
+.panel-content h2{font-size:21px;letter-spacing:-.03em}
+.panel-content>header span{color:var(--hint);font-size:13px}
+.panel-content>header .icon{margin-left:auto}
+.panel-scroll{overflow:auto;overscroll-behavior:contain;padding:0 var(--pad)}
+.panel-scroll .error{margin:14px 0;color:var(--danger);font-size:13px;gap:8px;padding:10px 12px;background:var(--wash);border-radius:10px;overflow-wrap:anywhere}
+.panel-scroll .error button{color:var(--ink);padding:4px 8px;text-decoration:underline;text-underline-offset:3px}
+.repo-list{list-style:none;margin:0;padding:4px 0 12px}
+.repo-list li+li{border-top:1px solid var(--line)}
+.app .repo-list a{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) auto;
+  padding:9px 10px;gap:12px;align-items:center;margin:0 -10px;border-radius:8px;
+  font-size:13px;text-decoration:none;overflow-wrap:anywhere;line-height:1.45
+}
+.repo-list strong{color:var(--ink);font-weight:600}
+.repo-list svg{color:var(--hint)}
+.repo-list a:is(:hover,:focus-visible){background:var(--wash)}
+.repo-list a:is(:hover,:focus-visible) :is(strong,svg){color:var(--accent)}
+.repo-list a:is(:hover,:focus-visible) span{text-decoration:underline}
+.sync-overview,.sync-overview h3,.sync-actions,.rollback-actions,.schedule,.schedule label,.rollback label{display:flex;align-items:center;gap:9px}
+.sync-overview,.schedule{justify-content:space-between;gap:14px;flex-wrap:wrap}
+.sync-overview{padding:22px 0 19px}
+.sync-overview h3,.rollback h3{font-weight:650;font-size:17px;overflow-wrap:anywhere}
+.sync-overview p,.schedule p,.rollback p{font-size:13px;color:var(--soft);margin-top:5px}
+.sync-overview h3 svg{color:var(--accent)}
+.sync-actions,.rollback-actions{flex-wrap:wrap}
+.library-panel :is(.primary,.secondary){border-radius:18px;min-height:36px;padding:0 15px;font-size:13px;font-weight:600}
+.library-panel .primary{background:var(--ink);color:var(--surface)}
+.library-panel .primary:not(:disabled):hover{box-shadow:0 3px 14px #0002;background:color-mix(in srgb,var(--ink),var(--surface) 15%)}
+.library-panel .secondary{border:1px solid var(--line)}
+.library-panel .secondary:not(:disabled):hover{background:var(--wash)}
+.sync-metrics{display:grid;grid-template-columns:1fr 1fr 1.6fr;padding-block:15px;background:var(--paper);border-radius:14px;border:1px solid var(--line)}
+.sync-metrics div{padding-inline:18px}
+.sync-metrics div+div{border-left:1px solid var(--line)}
+.sync-metrics dt{font-size:12px;color:var(--soft)}
+.sync-metrics dd{font-weight:600;font-size:20px;line-height:28px;margin-top:2px}
+.sync-metrics div:last-child dd{font-size:16px}
+.schedule{font-size:13px;padding:15px 0 21px}
+.schedule p{margin:0}
+.schedule select{font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:6px 8px}
+.repo-status{width:100%;text-align:left;font-size:13px;table-layout:fixed;border-spacing:0;padding-bottom:16px}
+.repo-status th,.repo-status td{font-weight:400;border-bottom:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}
+.repo-status thead th{position:sticky;top:0;color:var(--hint);font-size:12px;background:var(--surface);border-top:1px solid var(--line)}
+.repo-status :is(td,th):first-child{width:39%;padding-right:8px}
+.repo-status :is(td,th):nth-child(2){width:16%;color:var(--soft)}
+.repo-status :is(td,th):nth-child(n+3){text-align:right}
+.repo-status :is(td,th):last-child{width:22%;padding-left:6px}
+.repo-status tbody tr:last-child :is(td,th){border:0}
+.repo-status tbody tr:hover{background:var(--paper)}
+.repo-status a{color:var(--ink);font-weight:500}
+.repo-status code{font-size:12px}
+.rollback{padding-block:20px}
+.rollback-actions{margin:18px 0}
+.rollback fieldset{padding:0;margin:0;border:0;min-width:0}
+.rollback legend{color:var(--hint);padding:0 0 8px;font-size:13px}
+.rollback label{border-top:1px solid var(--line);padding:12px 4px;cursor:pointer;font-size:13px}
+.rollback label span:last-child{margin-left:auto;flex:none}
+.rollback code{margin-left:10px;color:var(--soft);overflow-wrap:anywhere}
+.rollback label:has(:disabled){color:var(--hint);cursor:default}
+.rollback label:has(:checked){background:var(--selected);color:var(--accent)}
+@media(max-width:665px){
+  .library-panel{--pad:17px;border-radius:17px}
+  .panel-content{max-height:93dvh}
+  .panel-content>header{padding-block:12px;gap:9px}
+  .panel-content h2{font-size:18px}
+  .app .repo-list a{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
+  .repo-list a span{grid-column:1;font-size:12px}
+  .repo-list a svg{grid-column:2;grid-row:1/3}
+  .sync-metrics{grid-template-columns:1fr 1fr 1.65fr;padding-block:11px}
+  .sync-metrics div{padding-inline:10px}
+  .sync-metrics dd{font-size:17px}
+  .sync-metrics div:last-child dd{font-size:13px;line-height:1.35}
+  .schedule{gap:7px}
+  .repo-status{font-size:12px}
+  .repo-status :is(td,th):nth-child(2){display:none}
+  .repo-status :is(td,th):first-child{width:42%}
+  .rollback code{display:block;margin:3px 0 0}
+  .library-panel :is(.primary,.secondary){padding-inline:12px}
+}
+@media(max-width:360px){
+  .sync-metrics div{padding-inline:6px}
+  .sync-metrics dt{font-size:11px}
+  .library-panel :is(.primary,.secondary){padding-inline:8px}
+}

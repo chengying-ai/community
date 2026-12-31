@@ -1,0 +1,694 @@
+{
+  "csuyincs-creator/dawnui": {
+    "name": "PolyForm Noncommercial License 1.0.0",
+    "group": "仅非商业",
+    "path": "LICENSE.md",
+    "attribution": "清晨方白晓（Fang Baixiao in the morning），2026",
+    "commercial": "仅限许可允许的非商业用途。用于客户、企业网站或商业产品须先取得作者授权。",
+    "redistribution": "在许可范围内分享时，随附条款或条款网址及所有 Required Notice 原文。不得转授权。",
+    "notes": "只供私人非商业参考。附带的 fluid-glass、字体与站点库按各自声明核对。",
+    "reviewed_commit": "2ec47974729d88ce6fa8de358b36022c6085b01e",
+    "evidence": [
+      {
+        "path": "LICENSE.md",
+        "sha": "80df61dc38c8a95feae9aaf533eb69ba8c4cae9c"
+      },
+      {
+        "path": "lib/fluid-glass-LICENSE.txt",
+        "sha": "49d38d23b2d92e32ccffd440a8989386a1781d01"
+      },
+      {
+        "path": "process/LICENSE-instrument-serif",
+        "sha": "a39b7e09b2a12f04fe95fbf9f21a26443f7bef30"
+      },
+      {
+        "path": "site/dawn/fonts/LICENSE-instrument-serif",
+        "sha": "a39b7e09b2a12f04fe95fbf9f21a26443f7bef30"
+      },
+      {
+        "path": "site/dawn/vendor/lenis/LICENSE",
+        "sha": "7a85c84e82bf64911f00bb48fc81311f13128026"
+      },
+      {
+        "path": "site/dawn/vendor/lil-gui/LICENSE.md",
+        "sha": "7641876a77701931ecaa2a4fca4270b76de530e7"
+      },
+      {
+        "path": "site/dawn/vendor/three/LICENSE",
+        "sha": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7"
+      }
+    ]
+  },
+  "shadcn-ui/ui": {
+    "name": "MIT",
+    "group": "宽松开源",
+    "path": "LICENSE.md",
+    "attribution": "shadcn，2023",
+    "commercial": "允许在商业项目中使用、修改和分发许可覆盖的代码。",
+    "redistribution": "所有副本或实质部分须保留原版权及许可声明。",
+    "notes": "仅适用于公开组件。模板内 TypeScript 配置包标为专有。第三方图标、基础组件库、示例品牌和头像分别核验。",
+    "reviewed_commit": "00d00f6a6c64c5854dcfa5be1351d9f00c57383c",
+    "evidence": [
+      {
+        "path": "LICENSE.md",
+        "sha": "fad4d887a681dd49233e5ed01ee2c7a1513089a0"
+      }
+    ]
+  },
+  "uiverse-io/galaxy": {
+    "name": "MIT",
+    "group": "宽松开源",
+    "path": "LICENSE",
+    "attribution": "Uiverse.io，2023，及各条目原作者",
+    "commercial": "允许在商业项目中使用、修改和分发许可覆盖的代码。",
+    "redistribution": "所有副本或实质部分须保留原版权及许可声明。",
+    "notes": "仅涵盖此 Git 历史快照中的 UI 元素。保留文件内作者声明，站点后续内容未核验。",
+    "reviewed_commit": "adbd2adde0a299a3956ea288fb444ec01891ca41",
+    "evidence": [
+      {
+        "path": "LICENSE",
+        "sha": "f6c794ca60b0f6f02588f6ed8138972f2215b35a"
+      },
+      {
+        "path": "README.md",
+        "sha": "2408a3cec3b6744c31d7d2709665badc1c851baa"
+      }
+    ]
+  },
+  "markmead/hyperui": {
+    "name": "MIT",
+    "group": "宽松开源",
+    "path": "LICENSE",
+    "attribution": "Mark Mead",
+    "commercial": "允许在商业项目中使用、修改和分发许可覆盖的代码。",
+    "redistribution": "所有副本或实质部分须保留原版权及许可声明。",
+    "notes": "模板中的示例照片、第三方品牌与图标按各自来源核验。",
+    "reviewed_commit": "bd3c26a53b55d9704669987dc20e10fadc1a9361",
+    "evidence": [
+      {
+        "path": "LICENSE",
+        "sha": "83d649d1d003c5431a6ab870147e73972ec1ebbb"
+      }
+    ]
+  },
+  "cosscom/ui": {
+    "name": "MIT",
+    "group": "宽松开源",
+    "path": "LICENSE",
+    "attribution": "coss.com 与 Origin UI，2025",
+    "commercial": "允许在商业项目中使用、修改和分发许可覆盖的代码。",
+    "redistribution": "所有副本或实质部分须保留原版权及许可声明。",
+    "notes": "apps/origin 另附 MIT 声明，须保留原有两行版权归属。示例应用的品牌与外部资源单独核验。",
+    "reviewed_commit": "aede69db2617f2db280be19bc2628630eafe0517",
+    "evidence": [
+      {
+        "path": "LICENSE",
+        "sha": "26ada3d446b25fd81fbb23f593d748400c0a4ea5"
+      },
+      {
+        "path": "README.md",
+        "sha": "9b63e71bad6a516f7cd14e7a8bc8f5bb82379c4f"
+      },
+      {
+        "path": "apps/origin/LICENSE.md",
+        "sha": "efa4dcc84c18cebe01f9d3c1b53d92fc5e9c0bec"
+      }
+    ]
+  },
+  "kokonut-labs/kokonutui": {
+    "name": "MIT",
+    "group": "宽松开源",
+    "path": "LICENSE",
+    "attribution": "kokonutUI，2025",
+    "commercial": "允许在商业项目中使用、修改和分发许可覆盖的代码。",
+    "redistribution": "所有副本或实质部分须保留原版权及许可声明。",
+    "notes": "仅覆盖公开免费组件。Kokonut UI Pro 使用独立条款，示例媒体和字体另核。",
+    "reviewed_commit": "7ee12c6b8e8c9a36c1ea9b61f985dcab5ba9c181",
+    "evidence": [
+      {
+        "path": "LICENSE",
+        "sha": "c5ec4f31444e458c6662d6fecd38c01b9afe42db"
+      },
+      {
+        "path": "app/(root)/terms/page.tsx",
+        "sha": "187f2d06e2fc8e71ebecff8afb67b96bb5288876"
+      },
+      {
+        "path": "lib/og/fonts/LICENSE.txt",
+        "sha": "8d003fec6b8a0f9f866ab1038579b6ea20926ac4"
+      }
+    ]
+  },
+  "DavidHDev/react-bits": {
+    "name": "MIT + Commons Clause License Condition v1.0",
+    "group": "商用有条件",
+    "path": "LICENSE.md",
+    "attribution": "David Haz，2026",
+    "commercial": "允许作为应用、网站或产品的一部分使用，保留版权和许可声明。",
+    "redistribution": "禁止单独、打包或移植后销售、转授权或再分发组件本身。工具及近似副本不得作为托管服务提供。",
+    "notes": "私人参考。工具、声音及其导出物另有限制。Texture Lab 和 Shape Magic 要同时核对第三方声明。",
+    "reviewed_commit": "9dccc7e0f435e05c78c1464bce375cd37281b7d1",
+    "evidence": [
+      {
+        "path": "LICENSE.md",
+        "sha": "4069ce9d0ef1a712c93d6ce48ade5d5667e0f5ee"
+      },
+      {
+        "path": "src/tools/shape-magic/THIRD_PARTY_NOTICES.md",
+        "sha": "07733987911a755341a55921bd9a7decfe092c6c"
+      },
+      {
+        "path": "src/tools/texture-lab/THIRD_PARTY_NOTICES.md",
+        "sha": "3c89b6e1d4f185a6ebc538fc88df22835805d127"
+      },
+      {
+        "path": "src/assets/fonts/OFL.txt",
+        "sha": "8266a03a7def3f5c28de043f579775f7e6671acf"
+      }
+    ]
+  },
+  "magicuidesign/magicui": {
+    "name": "MIT",
+    "group": "宽松开源",
+    "path": "LICENSE.md",
+    "attribution": "Magic UI",
+    "commercial": "允许在商业项目中使用、修改和分发许可覆盖的代码。",
+    "redistribution": "所有副本或实质部分须保留原版权及许可声明。",
+    "notes": "仅涵盖本仓库公开代码。未纳入付费模板授权，外部演示素材单独核验。",
+    "reviewed_commit": "09eb415382a431f5e635fa4973e9dd060cb898d0",
+    "evidence": [
+      {
+        "path": "LICENSE.md",
+        "sha": "30efc351ba9c469535dc012930ba6ee30c23f957"
+      }
+    ]
+  },
+  "ibelick/motion-primitives": {
+    "name": "MIT",
+    "group": "宽松开源",
+    "path": "LICENCE.md",
+    "attribution": "ibelick，2024",
+    "commercial": "允许在商业项目中使用、修改和分发许可覆盖的代码。",
+    "redistribution": "所有副本或实质部分须保留原版权及许可声明。",
+    "notes": "实际许可文件拼为 LICENCE.md。外部图片、字体及各依赖单独核验。",
+    "reviewed_commit": "120f64f6ca60348e251f929e9c81f11ccbe45eda",
+    "evidence": [
+      {
+        "path": "LICENCE.md",
+        "sha": "1a911b3bb726a0ceb00a6270853fdab52dff598d"
+      }
+    ]
+  },
+  "imskyleen/animate-ui": {
+    "name": "MIT + Commons Clause License Condition",
+    "group": "商用有条件",
+    "path": "LICENSE.md",
+    "attribution": "Elliot Sutton，2025",
+    "commercial": "可在应用、网站或产品内商用，保留版权和许可声明。",
+    "redistribution": "禁止单独或打包销售、再分发原样组件。不作为素材包导出。",
+    "notes": "私人参考。图标还须核对 Lucide、Feather 或 Hugeicons 原图许可，未逐图比对。TypeScript 配置包标为专有。",
+    "reviewed_commit": "43ac1f4d356eb0c2fd162a45d0b4e735a948a5fb",
+    "evidence": [
+      {
+        "path": "LICENSE.md",
+        "sha": "4c99063f507027c06af430d54c5b3cf167be51d7"
+      },
+      {
+        "path": "CONTRIBUTING.md",
+        "sha": "ec19a27a46d7212dafbeec44c7c793f44b79d7ca"
+      },
+      {
+        "path": "packages/cli/LICENSE.md",
+        "sha": "4c99063f507027c06af430d54c5b3cf167be51d7"
+      },
+      {
+        "path": "packages/react/LICENSE.md",
+        "sha": "4c99063f507027c06af430d54c5b3cf167be51d7"
+      },
+      {
+        "path": "packages/vue/LICENSE.md",
+        "sha": "4c99063f507027c06af430d54c5b3cf167be51d7"
+      }
+    ]
+  },
+  "paper-design/shaders": {
+    "name": "Apache-2.0",
+    "group": "宽松开源",
+    "path": "LICENSE",
+    "attribution": "Lost Coast Labs, Inc.（Paper），包内 © 2026 Paper",
+    "commercial": "可用于商业成品。许可不授予商标使用权。",
+    "redistribution": "分发时附许可，显著标出修改，保留相关权利声明和适用的 NOTICE 归属。",
+    "notes": "网页成品无须展示可见署名。分发着色器源码时同时保留根目录和所用包的 NOTICE。",
+    "reviewed_commit": "6a745ab08e96aadab785e52923bab84d41a5f9fe",
+    "evidence": [
+      {
+        "path": "LICENSE",
+        "sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+      },
+      {
+        "path": "NOTICE",
+        "sha": "6bb1b73ec7aef447ad4777c70d9e6609bace6f6c"
+      },
+      {
+        "path": "README.md",
+        "sha": "db7aaea1d1f434a0608d39fa64688555bd2f8de2"
+      },
+      {
+        "path": "packages/shaders-react/LICENSE",
+        "sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+      },
+      {
+        "path": "packages/shaders-react/NOTICE",
+        "sha": "f7d7808bef12eea9110a9aac5104415232333d79"
+      },
+      {
+        "path": "packages/shaders/LICENSE",
+        "sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+      },
+      {
+        "path": "packages/shaders/NOTICE",
+        "sha": "f7d7808bef12eea9110a9aac5104415232333d79"
+      }
+    ]
+  },
+  "pqoqubbw/icons": {
+    "name": "MIT",
+    "group": "宽松开源",
+    "path": "LICENSE",
+    "attribution": "pqoqubbw，2024–2026",
+    "commercial": "允许在商业项目中使用、修改和分发许可覆盖的代码。",
+    "redistribution": "所有副本或实质部分须保留原版权及许可声明。",
+    "notes": "组件源码按 MIT。README 明确教程和演示只供原样使用，不可转发或转售。底图另核对 Lucide 和 Feather 的声明。",
+    "reviewed_commit": "c7324af9a2c391b3f9e99694ba6e2b9650603e44",
+    "evidence": [
+      {
+        "path": "LICENSE",
+        "sha": "6148b13f96d4f184806bb27116d46b27062bba5b"
+      },
+      {
+        "path": "README.md",
+        "sha": "3ade6facf3a923b42ba6afe39cc0493b9a47dad7"
+      }
+    ]
+  },
+  "lucide-icons/lucide": {
+    "name": "ISC + MIT（Feather 衍生部分）",
+    "group": "宽松开源",
+    "path": "LICENSE",
+    "attribution": "Lucide Icons and Contributors，2026。Feather 衍生图标另署 Cole Bemis，2013 至今",
+    "commercial": "可商用、修改和分发。",
+    "redistribution": "每份副本保留版权与许可声明，涉及 Feather 时同时保留对应 MIT 声明。",
+    "notes": "根许可列出 Feather 衍生图标。保留完整许可可同时覆盖两套声明。品牌与外部文档资源另核。",
+    "reviewed_commit": "6f86565e1bb5cd31eac606e87aa40369bf71b652",
+    "evidence": [
+      {
+        "path": "LICENSE",
+        "sha": "718bb3f0e44153809972abed31839375804bf652"
+      }
+    ]
+  },
+  "heygen-com/hyperframes": {
+    "name": "Apache-2.0",
+    "group": "宽松开源",
+    "path": "LICENSE",
+    "attribution": "HeyGen, Inc.，2026",
+    "commercial": "可用于商业成品。许可不授予商标使用权。",
+    "redistribution": "分发时附许可，显著标出修改，保留相关权利声明和适用的 NOTICE 归属。",
+    "notes": "仅指框架及自有代码。块内 GSAP、Three.js、着色器和字体另有条款。CREDITS.md 列出待确认贴图和地图署名要求。",
+    "reviewed_commit": "28237ed7e82f60b412720f2ec8e76fe97b20c9ff",
+    "evidence": [
+      {
+        "path": "LICENSE",
+        "sha": "ae06b37e1c5116ccfaa615ac25ec1aabf5658d8c"
+      },
+      {
+        "path": "CREDITS.md",
+        "sha": "ec48be2b08d241b5ea56dbaf3ac61e04a9a3a8aa"
+      },
+      {
+        "path": "packages/share/src/sources/contract/LICENSE-Unicode.txt",
+        "sha": "56da58912807030b451a4700687d5bd02c72d6ed"
+      },
+      {
+        "path": "registry/blocks/aurora/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/blob/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/chatgpt-exchange/assets/fonts/inter-LICENSE.txt",
+        "sha": "40589daa9de8bc96606292ea0be712ff0f0626eb"
+      },
+      {
+        "path": "registry/blocks/chrome-orb/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/claude-exchange/assets/fonts/eb-garamond-LICENSE.txt",
+        "sha": "da3ca89595df81b16855b86a4d0d370f34a908fa"
+      },
+      {
+        "path": "registry/blocks/claude-exchange/assets/fonts/inter-LICENSE.txt",
+        "sha": "40589daa9de8bc96606292ea0be712ff0f0626eb"
+      },
+      {
+        "path": "registry/blocks/code-slice-hero/assets/GSAP-NOTICE.txt",
+        "sha": "548302bc401b1e602f5fab154bb1d0e57adfb4f0"
+      },
+      {
+        "path": "registry/blocks/color-wheel/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/cuboid-carousel/assets/GSAP-NOTICE.txt",
+        "sha": "548302bc401b1e602f5fab154bb1d0e57adfb4f0"
+      },
+      {
+        "path": "registry/blocks/cuboid-carousel/assets/Three-LICENSE.txt",
+        "sha": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7"
+      },
+      {
+        "path": "registry/blocks/falling-lines/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/flowing-gradient/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/fractal-noise/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/frost-sequence-camera-orbit/assets/Clipper-LICENSE.txt",
+        "sha": "e43650ec052d68f1a1c1f016f9c04aea32be2ef2"
+      },
+      {
+        "path": "registry/blocks/frost-sequence-camera-orbit/assets/GSAP-NOTICE.txt",
+        "sha": "548302bc401b1e602f5fab154bb1d0e57adfb4f0"
+      },
+      {
+        "path": "registry/blocks/frost-sequence-camera-orbit/assets/OpentypeJS-LICENSE.txt",
+        "sha": "023e618778ffde6c2a1ff1812452f9bfdf894f77"
+      },
+      {
+        "path": "registry/blocks/frost-sequence-camera-orbit/assets/Three-LICENSE.txt",
+        "sha": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7"
+      },
+      {
+        "path": "registry/blocks/frost-sequence-camera-orbit/assets/ThreeMeshBVH-LICENSE.txt",
+        "sha": "aa8ea4d3ff7110358c4183573e1d8147cae2ce9c"
+      },
+      {
+        "path": "registry/blocks/frost/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/gabor-noise/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/glass-shard-title/assets/Three-LICENSE.txt",
+        "sha": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7"
+      },
+      {
+        "path": "registry/blocks/godrays/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/goo/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/heatmap/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/heygen-avatar-promo-card/assets/fonts/eb-garamond-LICENSE.txt",
+        "sha": "da3ca89595df81b16855b86a4d0d370f34a908fa"
+      },
+      {
+        "path": "registry/blocks/heygen-avatar-promo-card/assets/fonts/inter-LICENSE.txt",
+        "sha": "40589daa9de8bc96606292ea0be712ff0f0626eb"
+      },
+      {
+        "path": "registry/blocks/hologram/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/holographic/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/lens-flare/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/light-edge/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/liquid-metal/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/marble/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/mesh-gradient/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/nebula/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/obsidian/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/orbit-card/assets/Archivo-LICENSE.txt",
+        "sha": "8597481ebc941863ab228e79ea4305507cd73cc6"
+      },
+      {
+        "path": "registry/blocks/orbit-card/assets/GSAP-NOTICE.txt",
+        "sha": "548302bc401b1e602f5fab154bb1d0e57adfb4f0"
+      },
+      {
+        "path": "registry/blocks/orbit-card/assets/Three-LICENSE.txt",
+        "sha": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7"
+      },
+      {
+        "path": "registry/blocks/plasma/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/plastic/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/prism/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/ripples/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/sine-wave/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/slack-notification-ad/assets/fonts/inter-LICENSE.txt",
+        "sha": "40589daa9de8bc96606292ea0be712ff0f0626eb"
+      },
+      {
+        "path": "registry/blocks/spiral/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/strands/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/stripes/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/sun-burst/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/swirl/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/thin-film/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/voronoi/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/water/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/waveform/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/blocks/worley-noise/lib/shaders.THIRD-PARTY-LICENSES.txt",
+        "sha": "1791b74a912a39ade21c565220bedeeee4e7c9d3"
+      },
+      {
+        "path": "registry/examples/path-traced-3d/assets/vendor/three-gpu-pathtracer.LICENSE.txt",
+        "sha": "950920d1ed4a3e831659b71933311725b40e1787"
+      },
+      {
+        "path": "registry/examples/path-traced-3d/assets/vendor/three-mesh-bvh.LICENSE.txt",
+        "sha": "1ef1648d29324453fcd04a27bb8c6e385f6807c8"
+      },
+      {
+        "path": "registry/examples/path-traced-3d/assets/vendor/three.LICENSE.txt",
+        "sha": "cf781430404b0ae0ba7d8dea3457a3515dd7c9b9"
+      },
+      {
+        "path": "registry/blocks/code-slice-hero/assets/Geist-OFL.txt",
+        "sha": "8d003fec6b8a0f9f866ab1038579b6ea20926ac4"
+      },
+      {
+        "path": "registry/blocks/extruded-logo/assets/fonts/Geist-OFL.txt",
+        "sha": "8d003fec6b8a0f9f866ab1038579b6ea20926ac4"
+      },
+      {
+        "path": "registry/blocks/frost-sequence-camera-orbit/assets/fonts/Geist-OFL.txt",
+        "sha": "8d003fec6b8a0f9f866ab1038579b6ea20926ac4"
+      },
+      {
+        "path": "registry/blocks/glass-shard-title/assets/fonts/CormorantGaramond-OFL.txt",
+        "sha": "507d70f4565352dbfcf2dfc9b42eb092b57c0be8"
+      },
+      {
+        "path": "registry/blocks/glass-shard-title/assets/fonts/Geist-OFL.txt",
+        "sha": "8d003fec6b8a0f9f866ab1038579b6ea20926ac4"
+      },
+      {
+        "path": "registry/blocks/weight-wave/assets/fonts/OFL.txt",
+        "sha": "d4361a99fe5b5091c2a7596ee55818da51373a3d"
+      },
+      {
+        "path": "registry/blocks/wireframe-portal-title/assets/fonts/Geist-OFL.txt",
+        "sha": "8d003fec6b8a0f9f866ab1038579b6ea20926ac4"
+      },
+      {
+        "path": "registry/components/caret-swap/Geist-OFL.txt",
+        "sha": "61f6f4b7853081236aec6407f2dd3c7170997f84"
+      }
+    ]
+  },
+  "Remocn/remocn": {
+    "name": "MIT",
+    "group": "宽松开源",
+    "path": "LICENSE",
+    "attribution": "Remocn，2026",
+    "commercial": "允许在商业项目中使用、修改和分发许可覆盖的代码。",
+    "redistribution": "所有副本或实质部分须保留原版权及许可声明。",
+    "notes": "只覆盖公开免费组件。图标源自 Lucide，保留 ISC 与相关 Feather MIT 声明。付费产品、Remotion 和媒体另核。",
+    "reviewed_commit": "f207d45b46d410ee626d5faf808827fd8de6eb11",
+    "evidence": [
+      {
+        "path": "LICENSE",
+        "sha": "23fc9c82d7901b45351edda5b42dd0f0c401733b"
+      },
+      {
+        "path": "app/(home)/legal/content.tsx",
+        "sha": "43aa082d1c814509ced270be4b051f062e38e872"
+      },
+      {
+        "path": "app/fonts/PaperMono-OFL.txt",
+        "sha": "00aff8566da2ebef9cc33e804f42a54e947763e9"
+      },
+      {
+        "path": "content/docs/icons/gallery.mdx",
+        "sha": "eb81cf6facecf3e87d19805ff299b9997cb7b7eb"
+      }
+    ]
+  },
+  "shadcn-labs/snapcn": {
+    "name": "MIT",
+    "group": "宽松开源",
+    "path": "LICENSE",
+    "attribution": "Sri Nath（snap-cn），2026",
+    "commercial": "允许在商业项目中使用、修改和分发许可覆盖的代码。",
+    "redistribution": "所有副本或实质部分须保留原版权及许可声明。",
+    "notes": "只覆盖免费组件。Pro 源码、付费模板与 MCP 另有条款。Remotion 和媒体另核。",
+    "reviewed_commit": "757991ebd46f653f672de437f71108b20a008ccc",
+    "evidence": [
+      {
+        "path": "LICENSE",
+        "sha": "ff8f75ddf359bee1d09f5de5f25bab91ddbf8b16"
+      },
+      {
+        "path": "content/docs/getting-started/license.mdx",
+        "sha": "bda46bc7c22a6168075ccc8aac69ee836a0643a3"
+      }
+    ]
+  },
+  "degueba/onda": {
+    "name": "MIT",
+    "group": "宽松开源",
+    "path": "LICENSE",
+    "attribution": "Rodrigo Botelho，2026",
+    "commercial": "允许在商业项目中使用、修改和分发许可覆盖的代码。",
+    "redistribution": "所有副本或实质部分须保留原版权及许可声明。",
+    "notes": "Onda 品牌名称、字标和波形标志明确排除。Remotion 和示例媒体另核。",
+    "reviewed_commit": "3c814051269597b31fee1603bef7ccfb93d091b6",
+    "evidence": [
+      {
+        "path": "LICENSE",
+        "sha": "74436cdb70b66cabdcd2197755fd5670251615f0"
+      },
+      {
+        "path": "README.md",
+        "sha": "904d9799964361b43bc91cd64acfafdf2755d3aa"
+      }
+    ]
+  },
+  "riaz37/remotion-ui": {
+    "name": "MIT",
+    "group": "宽松开源",
+    "path": "LICENSE",
+    "attribution": "RemotionUI，2026",
+    "commercial": "允许在商业项目中使用、修改和分发许可覆盖的代码。",
+    "redistribution": "所有副本或实质部分须保留原版权及许可声明。",
+    "notes": "只覆盖公开代码。Remotion、字体、地图和示例音视频另核。Geist 字体按 OFL，地图按随附说明保留归属。",
+    "reviewed_commit": "5f5d7da369c183de7641b4366f08a88cebd43b92",
+    "evidence": [
+      {
+        "path": "LICENSE",
+        "sha": "def0b4e072346a476e2161d1fa2bb3fa624ba0f9"
+      },
+      {
+        "path": "apps/web/public/fonts/geist-bold.typeface.LICENSE.txt",
+        "sha": "04e95fc550855eb44416b9db1f6722f5cb7342db"
+      },
+      {
+        "path": "apps/web/public/geo/land-110m.LICENSE.txt",
+        "sha": "b2b251d7a40b16ed8bef4b8f73a33f8ca5e68a64"
+      },
+      {
+        "path": "apps/web/showcase/import-ae-bench/fixtures/SOURCES.md",
+        "sha": "0a3f0de1af8ec5bac26856f1a24b67eb5ad82e7a"
+      },
+      {
+        "path": "packages/remotion-ui/test/fixtures/lottie/SOURCES.md",
+        "sha": "c14c56aa83815f6a171c92477d30524f8f411eb8"
+      }
+    ]
+  }
+}

@@ -1,0 +1,230 @@
+{
+  "animated-bar-chart": [
+    "71b5b93ac6ed265070fd3e150ae93529c02e4698",
+    "16e60148f25c78e8802c1a9fbb132c3dead4eb10"
+  ],
+  "avatar-group-hover": [
+    "0cb2989e0ed86f0370d7d4eb8fd2ef3c1e85a1ef",
+    "f3b856d0a8da0198220f6f45f75b621db698e758"
+  ],
+  "badge-pop": [
+    "335dfb37df5be420873d6a4086c0a379ae1f1f5f",
+    "22ecd04aed2285d8ddd68ee584ad76432e35addd"
+  ],
+  "blur-in": [
+    "2354c5c895690c1b7443370ef96f9a634b6f32ff",
+    "b0ab0428592f0348d9c113e108834f805532d905"
+  ],
+  "blur-out-up": [
+    "9efa84075881bda4f6dc76e03433d337f0c9aef3",
+    "8c092fefa17d6537523d786bf4c9a8347981f015"
+  ],
+  "bottom-up-letters": [
+    "0005c2091e2483c9d79db7eb099e3f04943c6a3a",
+    "d977e654a60237518ff75ed9b89f5fb5c414de44"
+  ],
+  "caption-blend-difference": [
+    "dc4b54640a9f087debc688ca39bc2a4db5d2169f",
+    "7fb524112f9c9fe17170895dc3b9f88654aa8881"
+  ],
+  "card-resize": [
+    "f5437aa97c2fd2dc44db687d95eccfd2f4b0b672",
+    "59afd7663263864b7cdb71397d0053ed98afe2c9"
+  ],
+  "chromatic-aberration-wipe": [
+    "84c0c240e03c5c04dd262dae81cf482eaac5ab3c",
+    "b6962a4b6d3fa5deb38f07d555d5a8df5ee8296c"
+  ],
+  "confetti": [
+    "0bde0f5faefe635942d9827a0e59e931fdf732a5",
+    "67f00aa4b6c0f8295678e4ec5220778caf61678f"
+  ],
+  "directional-wipe": [
+    "63c495fc81a3c0a18987159b3df4f311954dd570",
+    "4f291295291c1f6a7d885558e0f7013abf7d823a"
+  ],
+  "dynamic-grid": [
+    "dff7d3ad055a39b60eeee798a5f50980361432e8",
+    "deb892675e829e05d0873d3f9cd5ac7416f6cc13"
+  ],
+  "fade-through": [
+    "800c8d6011321599ab7dc12a47c9b5ac937c71a2",
+    "e0d58d5f0944f69deaeb5a913a55477bceed5a64"
+  ],
+  "focus-blur-resolve": [
+    "c1f43e4713eb0ae769010c67be4706492239d362",
+    "46fa8df7021cdb2ba92415ee3c404a46d1be458e"
+  ],
+  "grid-pixelate-wipe": [
+    "af8c94beea0891dde5dfc4071b52302e3399d6db",
+    "e242fd92bc6c08717f392408a36663d32c89e206"
+  ],
+  "icon-swap": [
+    "29e2fe71223e3db5d45f8bbbf5d816b958096ade",
+    "87cf5b3dbe010c7daee29aff41b440f8d76dcdae"
+  ],
+  "inline-highlight": [
+    "0bc7fe9957333fd6f10086bcf1410a408cf8ba6d",
+    "acfcbaac1e022adb1cef17474ef03db6f2e70c2e"
+  ],
+  "input-feedback": [
+    "5542431ac282da1910c7ef3265512c03fe3731cc",
+    "6b56ba5981599449acbc155badfcf6636577f6f4"
+  ],
+  "line-by-line-slide": [
+    "9d14a22a9aad846c553fdd28358f1536e62a9236",
+    "9ddf430c19926e49a5ff6777bbfd6a6d05d9b33f"
+  ],
+  "matrix-decode": [
+    "a2d3c69902ee210612df7f71246eed44ce051b9f",
+    "65892cc924a3c9bb240b2d77e22a1850030d35d4"
+  ],
+  "menu-morph": [
+    "ba201f967355d0e93b69c75e21b4bd14d2425af9",
+    "0a5f233cfaa819e75515c3938e349f065459f59e"
+  ],
+  "mesh-gradient-bg": [
+    "3b46a82b967052ec36005582d08a1298752b830e",
+    "3c7c0b90eb476a125c01e40690989470e2a558f8"
+  ],
+  "micro-transitions": [
+    "7af4db071c4e2f6048d7be0fd906e8d103ff98b5",
+    "71f38a0adc703bfa8689eb7445ab6cbd0c4321a2"
+  ],
+  "number-pop-in": [
+    "11e05f30a169bf5a5ec829f723938833f54436a0",
+    "a199b89b83c53ba1d08aa762c52dcec0abc32a2e"
+  ],
+  "number-wheel": [
+    "482120c8a631279ebf3ef5456a31cedf8ce2755e",
+    "de8972a2deea178a12b9d7cc6eeccb8ec09b0f06"
+  ],
+  "onboarding-stepper-flow": [
+    "f9cbb0a121cd179edcdab50d1d5f34cc76dc3e86",
+    "d3bc015ec1fbc4a847467cf912d8e3156b811c71"
+  ],
+  "page-slide": [
+    "f7d57e740169bbb413f5c24a57bfbda57eb8633a",
+    "8c1a0bad43e07d071064eab31e1b8a9b3597b905"
+  ],
+  "panel-reveal": [
+    "772f1d7e95785bce5ef13045a331472880a2f2c4",
+    "da1b60b550a105a27ceb2fbd4c5d4f9ffb619abc"
+  ],
+  "pendulum-swing": [
+    "0592076326704058b48c4a683a8b1e24e90bdc1f",
+    "6373b8a08bdb794f832f1544045983e5dbc8a11a"
+  ],
+  "per-word-crossfade": [
+    "99fb0c58e741bd74d15895c4b52caa4b08ec7a0c",
+    "ce93acda6c71771ce86ebc53029a6cb024327a6a"
+  ],
+  "rgb-glitch-text": [
+    "54552a2306178ac889ff822ee17a1df26c930e24",
+    "8cc3c855bcbfb92d83c5c9cd25b7fb0ccb2fb191"
+  ],
+  "separator": [
+    "cb886ce2862b184306d9d6710ae00f8836f1c4e7",
+    "69612389a1f1e4f2c3d76979d55f9726114b711a"
+  ],
+  "settings-toggle-flow": [
+    "da8a6d26f6b130b1ee68b87aa97a47ae83d5d174",
+    "87484bcbdf591cf0ddce7e37982d9fd20f8aa3b2"
+  ],
+  "shared-axis-y": [
+    "ba34f70695ec1d8fa1c99cdc72b4d73dc6025940",
+    "b55ec2107bcec2aa7738a1a92a4306cc5f02bfc3"
+  ],
+  "shared-axis-z": [
+    "bdb2ea845775d3662bd6cb1da918b913f63ec91d",
+    "a6ada0fd2a5eedb87223e1ce65dc7bf95ea65444"
+  ],
+  "sheet-spring-up": [
+    "d758c9d093dc043381b4eec81a245426cf37468c",
+    "64e0fb3c7aa8ac9d6771d3a055404d64f0fe3a83"
+  ],
+  "shimmer-sweep": [
+    "84d3be4eb97d2f58c86c3fa8d55810ae4232187b",
+    "fcaae780d607d084b8fe59d804dffe02d437051a"
+  ],
+  "signup-flow": [
+    "1e4a867adf823b9c4c68ea8b06384b379a903992",
+    "f10b35f85f8162125ac2a7a8f9980cb1073fc81d"
+  ],
+  "skeleton-reveal": [
+    "6429f64265d164b8025dc5bbc820d84ec7ceaef8",
+    "d8a4bd1fe7b8bf6122ff7e13fdf8cc73a0d17d6f"
+  ],
+  "slot-machine-roll": [
+    "24f5ee2acf4ff7b35d77d4c4dfaaf292a2ffedaf",
+    "cc536e73a16aa74acc86aa57a1f24d26adc9e870"
+  ],
+  "soft-blur-in": [
+    "f7ca53e542a2b2131817cc13b78a65dcea0a0921",
+    "ca88c5d8a516f0e4e3b90e723d53bea6906571ce"
+  ],
+  "spotlight-card": [
+    "efe80524ad721277f7f25101cc8cadb204f1656a",
+    "5621022ebe4e4857d8d58a4b719fd12421ba015b"
+  ],
+  "staggered-fade-up": [
+    "8547990f48988f4d79ec8cd8a46b853e1bfe0f0f",
+    "53bd34c22a4810e1d554a4e83113f32610d0cc2c"
+  ],
+  "streaming-text": [
+    "9f446602602177b5f13195dcd91ae6ae7a8a139e",
+    "8fb2d8272fa97db7b195101c1f6a4d7f0448fa2f"
+  ],
+  "strikethrough-replace": [
+    "33b5657c96989c28b1f444a9a6a56d87bbd0966b",
+    "d8699023f6762654e0a087d3fc8036d7e38a2914"
+  ],
+  "success-check": [
+    "92913d6944ecb90033f9779bd314448dacce154a",
+    "d60318c06e592b5fde12f800ac824921fc3dffc1"
+  ],
+  "tabs-slide-indicator": [
+    "b843abe401e08acb8167f72de04a5dc70757b3b2",
+    "e97610f0ac1483995e71f1204a4af9fdf7cc5bbd"
+  ],
+  "terminal-simulator": [
+    "08a17ec747474a1ae7c9faa36957fac486fc8a4d",
+    "741ddddff7c7a15db0d245a60432e54e3dbef425"
+  ],
+  "text-stagger": [
+    "60f5f6ff35b0fee003bae9d9b2878616241071fb",
+    "394e8a789356108912756d73edb243c1a2364d09"
+  ],
+  "text-state-swap": [
+    "7bea605895ca2bf9554be6a09a893b3850dfe18d",
+    "71b0f5e7ac8a1dd3724a8909a9a01362684e0a81"
+  ],
+  "tilt-card": [
+    "83088895722abda22ef901b4c2bd2ad89efcc798",
+    "04b4548bc7869415f58629fbdbda48921e488623"
+  ],
+  "top-down-letters": [
+    "ec02295ccb0e925f79332fc947cfe9bf0b34bd0d",
+    "7f9f77e09345653550cc06da07be54c8dc029c47"
+  ],
+  "tracking-in": [
+    "d58a21118066ac0dcf54f006600515566fb93926",
+    "2c1dbb36ca1bde665f523781cc5cd63b1f7f591e"
+  ],
+  "typewriter": [
+    "08dfbe93083f0c4cb02465fd3a963926e78d1c41",
+    "c8ca3323e46fe74886382a862ef711f84cc7e1ed"
+  ],
+  "typing-indicator": [
+    "acaf086c606475ce640863c6e9751ee946c5188f",
+    "0527df51846f708e5b9115d0b54ef7682a83ee0c"
+  ],
+  "vignette": [
+    "18ba2d0d509f2c62b27ca00f1a8539df2cae0dc3",
+    "1b61df0ceeee93831a679c877fc7a12fc12c7632"
+  ],
+  "x-follow-card": [
+    "6d4669c96583afc307d794296cb244065d57a430",
+    "93e25fe6c4f1f60b99fd1fac9f8de4f0b03cd16a"
+  ]
+}

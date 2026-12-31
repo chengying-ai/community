@@ -1,0 +1,248 @@
+{
+  "csuyincs-creator/dawnui": {
+    "lib/set-14-site.js": {
+      "oid": "8ab763243c96a95cbc090ebbbbfac2d04fa2476d",
+      "reason": "未核实内嵌媒体授权，font/woff2"
+    },
+    "lib/set-14.js": {
+      "oid": "f82e07b39d3beed062f35a7147718c505707f464",
+      "reason": "未核实内嵌媒体授权，font/woff2,image/jpeg,image/png,image/webp"
+    },
+    "process/04.js": {
+      "oid": "d74ab9bcaae5b914701a2047d95b15da4dabfa74",
+      "reason": "未核实内嵌媒体授权，font/ttf,image/webp"
+    },
+    "process/06.js": {
+      "oid": "8c0a56270db977a5ef9babcbf4f701398b0843c8",
+      "reason": "未核实内嵌媒体授权，font/ttf"
+    },
+    "process/12.js": {
+      "oid": "0f3d2e5807beffc27ea92a74f02ee682001222c7",
+      "reason": "未核实内嵌媒体授权，font/ttf"
+    },
+    "process/atlas.html": {
+      "oid": "bae1cc94fdb9558c43037b82e41cfa34218e6c37",
+      "reason": "未核实内嵌媒体授权，font/ttf,font/woff2,image/webp"
+    },
+    "process/bento.html": {
+      "oid": "2382a5b369a5d18a2e367e1ab1922774d303dee7",
+      "reason": "未核实内嵌媒体授权，font/woff,image/webp"
+    },
+    "process/camera.html": {
+      "oid": "e216bf908189ae8a48c7172142f53155bdbdab28",
+      "reason": "未核实内嵌媒体授权，image/jpeg"
+    },
+    "process/darkroom.html": {
+      "oid": "c720281306d4c955e75bdd583415b0be6702ffdc",
+      "reason": "未核实内嵌媒体授权，font/woff2,image/webp"
+    },
+    "process/home.html": {
+      "oid": "631715818091e59492ec8f63fa2f50d581250f57",
+      "reason": "未核实内嵌媒体授权，image/jpeg,image/webp"
+    },
+    "process/shot.html": {
+      "oid": "c01bd4fed208c70aa5b2e01cea85da2c17dff10b",
+      "reason": "内嵌音频编码，未核实媒体许可"
+    },
+    "registry/components/call-sheet.html": {
+      "oid": "0b13f3d0321dfc9e40788bbca98ddb83315c9da9",
+      "reason": "未核实内嵌媒体授权，image/jpeg,image/webp"
+    },
+    "registry/components/close-up.html": {
+      "oid": "e5b516d3709c70959a91b7ebb8be9be8b12f5337",
+      "reason": "未核实内嵌媒体授权，image/webp"
+    },
+    "registry/components/crew-call.html": {
+      "oid": "3728dafc33c9e41c95e8c154641911355e132069",
+      "reason": "未核实内嵌媒体授权，image/jpeg,image/webp"
+    },
+    "registry/components/cut-room.html": {
+      "oid": "d745475f3564d4bb0a7fd44a65b3de9f7e63369d",
+      "reason": "未核实内嵌媒体授权，image/webp"
+    },
+    "registry/components/fade-to-dust.html": {
+      "oid": "d79aa108b76c7976a37902b28328af1268fade69",
+      "reason": "未核实内嵌媒体授权，image/webp"
+    },
+    "registry/components/live-monitor.html": {
+      "oid": "0794f783fae821a05bd5e718a60a468d28265419",
+      "reason": "未核实内嵌媒体授权，image/webp"
+    },
+    "registry/components/moss.html": {
+      "oid": "5998268f6348b4bce7e9bd5bbb2eb6b74f3c1757",
+      "reason": "未核实内嵌媒体授权，image/webp"
+    },
+    "registry/components/pocket-print.html": {
+      "oid": "afbb62407a6de3912bfb52a374a7f0ad35427b19",
+      "reason": "未核实内嵌媒体授权，image/webp"
+    },
+    "registry/components/prism-dock.html": {
+      "oid": "30190ec9881ffcd73da638e7bdf0c76cf5d2904f",
+      "reason": "未核实内嵌媒体授权，image/webp"
+    },
+    "registry/components/professor-codex.html": {
+      "oid": "9f163af5252191b4707a6a651b2948bca643c436",
+      "reason": "未核实内嵌媒体授权，image/webp,model/gltf-binary"
+    },
+    "registry/components/quiet-on-set.html": {
+      "oid": "c9cacb6d05b7410622697a71eea857a3afa8f85b",
+      "reason": "未核实内嵌媒体授权，image/webp"
+    },
+    "registry/components/tear-pass.html": {
+      "oid": "ed612893b5acbd2482b23a85a30d08b27f0942e2",
+      "reason": "未核实内嵌媒体授权，font/woff2"
+    },
+    "registry/components/viewfinder.html": {
+      "oid": "90d159f9ad81415ad264a3acb21674ef78a6883a",
+      "reason": "未核实内嵌媒体授权，image/png"
+    },
+    "registry/components/voiceover.html": {
+      "oid": "6eacef3abf30f1ad2ff059aa5c0626bae43ce911",
+      "reason": "未核实内嵌媒体授权，font/woff2"
+    },
+    "site/moss.css": {
+      "oid": "b112f73fc3d39d362db4278eaa3120e080152f10",
+      "reason": "未核实内嵌媒体授权，image/png"
+    },
+    "site/moss/viewer.html": {
+      "oid": "564984536375d0fe235761aa132a3f6f0fa7696d",
+      "reason": "内嵌音频编码，未核实媒体许可"
+    },
+    "web/apps/agents.html": {
+      "oid": "34d9d9c83b3e9153ca399cd1add81a8a611c428c",
+      "reason": "未核实内嵌媒体授权，font/woff2"
+    },
+    "web/apps/air.html": {
+      "oid": "b3bfe69653777c3e6dcc8eabf16fbfcfae5208c2",
+      "reason": "未核实内嵌媒体授权，image/jpeg"
+    },
+    "web/apps/analytics.html": {
+      "oid": "fb1bc54812d75144b031a6a24d2b982ae736a0e3",
+      "reason": "未核实内嵌媒体授权，font/woff2,image/png"
+    },
+    "web/apps/creator.html": {
+      "oid": "d4b19e6c2f630110081d057361e32f982d6c68a3",
+      "reason": "未核实内嵌媒体授权，font/woff2,image/webp"
+    },
+    "web/apps/delivery.html": {
+      "oid": "315c9aa1520b5e1d06d3cfbae1e04a7e1cf0a7cd",
+      "reason": "未核实内嵌媒体授权，font/woff,image/webp"
+    }
+  },
+  "DavidHDev/react-bits": {
+    "src/tools/sound-lab/sounds/samples.js": {
+      "oid": "cc9e4c53b3fb273900c8e4e96c143c7f5878676d",
+      "reason": "内嵌键盘音效样本，不纳入视觉库"
+    }
+  },
+  "heygen-com/hyperframes": {
+    "docs/catalog/blocks/ui-3d-reveal.mdx": {
+      "oid": "78e152936180442dd5c47b62db0f8b2d038d2190",
+      "reason": "未核实内嵌媒体授权，image/png"
+    },
+    "docs/public/catalog/blocks/ui-3d-reveal.json": {
+      "oid": "53a7b2567b23016fc4a1958af3b888ac3c970037",
+      "reason": "未核实内嵌媒体授权，image/png"
+    },
+    "packages/core/src/fonts/fontData.generated.ts": {
+      "oid": "c5d05b760f221aae502d3ea1d4e70243168f67e9",
+      "reason": "未核实内嵌媒体授权，font/woff2"
+    },
+    "packages/core/src/runtime/colorGrading.test.ts": {
+      "oid": "57fd16274bd1ffbdb57f6b65d8a196c6752736c7",
+      "reason": "未核实内嵌媒体授权，image/jpeg"
+    },
+    "packages/producer/tests/hf2550-video-subcomposition-ghost/src/compositions/stat-card-32a3806f.html": {
+      "oid": "fa04cde3489850c99730efddb60f266b544089c6",
+      "reason": "未核实内嵌媒体授权，font/woff2"
+    },
+    "registry/blocks/ui-3d-reveal/ui-3d-reveal.html": {
+      "oid": "ba6237c4d8485636bc1d97d6ad5c420c101919bb",
+      "reason": "未核实内嵌媒体授权，image/png"
+    }
+  },
+  "magicuidesign/magicui": {
+    "apps/www/app/og/geist-regular-otf.json": {
+      "oid": "718fb521998b94d732076e4d2a0fcf85cf9845e7",
+      "reason": "内嵌字体文件，未核实该版本许可"
+    },
+    "apps/www/app/og/geist-semibold-otf.json": {
+      "oid": "677ef4444db95c4207128eabc1234a55c0a82045",
+      "reason": "内嵌字体文件，未核实该版本许可"
+    },
+    "apps/www/app/og/geistmono-regular-otf.json": {
+      "oid": "e5285e5fdea98a81d3de69bc24e73f0d71b9131d",
+      "reason": "内嵌字体文件，未核实该版本许可"
+    }
+  },
+  "Remocn/remocn": {
+    "registry-artifacts/brand-guidelines.json": {
+      "oid": "06d99caa0e2e0bee6dabac6b35aa1df6ae9640fd",
+      "reason": "未核实内嵌媒体授权，image/jpeg"
+    },
+    "registry-artifacts/launch-anything.json": {
+      "oid": "9641028a8c71f1a03d7bdbd292a594608221ceec",
+      "reason": "未核实内嵌媒体授权，image/jpeg"
+    },
+    "registry/remocn-templates/brand-guidelines/assets.ts": {
+      "oid": "c593dab38959f3082934bc31f5a985c5466495ee",
+      "reason": "未核实内嵌媒体授权，image/jpeg"
+    },
+    "registry/remocn-templates/launch-anything/assets.ts": {
+      "oid": "d6b27f02edf15e286abc5392be709c45f92cef68",
+      "reason": "未核实内嵌媒体授权，image/jpeg"
+    }
+  },
+  "shadcn-ui/ui": {
+    "apps/v4/app/og/geist-regular-otf.json": {
+      "oid": "718fb521998b94d732076e4d2a0fcf85cf9845e7",
+      "reason": "内嵌字体文件，未核实该版本许可"
+    },
+    "apps/v4/app/og/geist-semibold-otf.json": {
+      "oid": "677ef4444db95c4207128eabc1234a55c0a82045",
+      "reason": "内嵌字体文件，未核实该版本许可"
+    },
+    "apps/v4/app/og/geistmono-regular-otf.json": {
+      "oid": "e5285e5fdea98a81d3de69bc24e73f0d71b9131d",
+      "reason": "内嵌字体文件，未核实该版本许可"
+    },
+    "apps/v4/registry/directory.json": {
+      "oid": "4c75b4d59fc776a51e56c165fb2bae5e4c743815",
+      "reason": "未核实内嵌媒体授权，image/png,image/webp"
+    }
+  },
+  "uiverse-io/galaxy": {
+    "Cards/Lakshay-art_soft-dingo-98.html": {
+      "oid": "a228bc47e0a9f4d99513369b14e990e9c7d4afaf",
+      "reason": "未核实内嵌媒体授权，image/jpeg"
+    },
+    "Cards/Praashoo7_old-dingo-81.html": {
+      "oid": "9035362ea3dcdde9f4bfb603b9aa16b0a6500d70",
+      "reason": "未核实内嵌媒体授权，image/png"
+    },
+    "Cards/vinodjangid07_grumpy-mule-23.html": {
+      "oid": "e063eda8869be17e92233da318e369b53e427209",
+      "reason": "未核实内嵌媒体授权，image/png"
+    },
+    "Checkboxes/JkHuger_warm-goose-52.html": {
+      "oid": "2b76bd95964eeccbcac07f65d0fd2a5bbb30c67e",
+      "reason": "未核实内嵌媒体授权，image/png"
+    },
+    "Toggle-switches/csozidev_weak-cheetah-44.html": {
+      "oid": "f5fe39c5425b2d546c8fc207e8ed30b2a8bc3379",
+      "reason": "未核实内嵌媒体授权，image/jpeg"
+    },
+    "Tooltips/Lakshay-art_sour-dragon-56.html": {
+      "oid": "b5cac07a3930d66885ab4c9cbc7dc49a7960da36",
+      "reason": "未核实内嵌媒体授权，image/jpeg"
+    },
+    "loaders/CheneyLin_lazy-goat-96.html": {
+      "oid": "e5ff540a268ed0dc9304b55555338ad44e4647e2",
+      "reason": "未核实内嵌媒体授权，image/png"
+    },
+    "loaders/Praashoo7_young-turtle-98.html": {
+      "oid": "1dba9759ff3065c10c4da9dbf2149d0a58c63cb0",
+      "reason": "未核实内嵌媒体授权，image/png"
+    }
+  }
+}

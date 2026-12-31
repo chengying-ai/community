@@ -27,6 +27,23 @@
   .app .bar-inner{gap:3px}
 }
 .board-empty{width:100%;padding:42px 0;color:#e0e0e0;font-size:14px}
+.online .board-empty,.board-error{text-align:center}
+.board-error{color:#f7f7f7;padding:42px 18px;font-size:14px}
+.board-error button{padding:6px 10px;border:1px solid #ffffff66;margin-left:12px}
+.online-links{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;margin:15px 0 18px;font-size:13px}
+.online-links a{display:inline-flex;align-items:center;gap:4px;color:var(--ink)}
+.online-links a svg{color:var(--accent)}
+.online .repo-status a:hover{text-decoration:underline}
+.online .spread .board .stage{aspect-ratio:1.5}
+@media(max-width:665px){
+  .online .repo-status :is(td,th):nth-child(2){display:table-cell;width:24%}
+  .online .repo-status :is(td,th):last-child{width:19%}
+  .online .repo-status code{font-size:11px}
+  .online .spread .board{grid-template-columns:1fr}
+}
+@media(hover:none){
+  .online .tile-actions button:first-child{display:flex}
+}
 .app .update-toggle[aria-busy=true]{color:var(--accent)}
 @media(prefers-reduced-motion:no-preference){
   .update-toggle[aria-busy=true] svg,.sync-overview h3 svg{animation:sync-spin 1.5s linear infinite}

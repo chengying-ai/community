@@ -2,9 +2,60 @@ import {useEffect, useRef, useState} from 'react'
 import {Item, label} from './接口'
 import {Icon,previewIcons} from './符号'
 import {darkCanvas} from './深色画布'
+import {online} from './在线数据'
+import {coverUrl,previewDocument} from './在线预览'
+import './在线预览.css'
 
-type Frame = {id:string,name:string,speed?:number,color?:string,scale?:number,compact?:boolean,fixed?:number}
-export function PreviewFrame({id,name,speed,color,scale=1,compact,fixed}:Frame) {
+type Frame = {
+  id:string,name:string,speed?:number,color?:string,scale?:number,compact?:boolean,fixed?:number
+  snapshot?:string,cover?:boolean,posterOnly?:boolean
+}
+const permissions="camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'; payment 'none'; usb 'none'; serial 'none'; display-capture 'none'"
+
+function OnlineFrame({id,name,speed,color,scale=1,compact,snapshot,cover,posterOnly}:Frame){
+  const ref=useRef<HTMLDivElement>(null)
+  const [visible,setVisible]=useState(!compact)
+  const [doc,setDoc]=useState('')
+  const [error,fail]=useState(false)
+  const [attempt,retry]=useState(0)
+  const [ready,setReady]=useState(false)
+  const [lostImage,loseImage]=useState(false)
+  useEffect(()=>{
+    if(!compact||!ref.current)return
+    const el=ref.current
+    let near=false
+    const update=()=>setVisible(near&&!document.hidden)
+    const observer=new IntersectionObserver(([entry])=>{near=entry.isIntersecting;update()},{rootMargin:'60px'})
+    observer.observe(el)
+    document.addEventListener('visibilitychange',update)
+    return ()=>{observer.disconnect();document.removeEventListener('visibilitychange',update)}
+  },[compact])
+  useEffect(()=>{
+    if(!visible||posterOnly)return
+    let active=true
+    previewDocument(id,speed,color,snapshot)
+      .then(content=>{if(active)setDoc(content)})
+      .catch(()=>{if(active)fail(true)})
+    return ()=>{active=false}
+  },[visible,id,speed,color,snapshot,attempt,posterOnly])
+  const image=posterOnly||(!compact&&cover&&error)
+  const problem=error||lostImage
+  return <div ref={ref} className={'frame online-frame'+(ready?' is-ready':'')} data-compact={compact}>
+    {!ready&&!problem&&(!compact||!cover)&&<span className="frame-loading">正在载入…</span>}
+    {image&&!lostImage&&<img className="online-still" alt={name+' · 静态参考'} src={coverUrl(id,snapshot)}
+      style={{transform:'scale('+scale+')'}} onLoad={()=>setReady(true)} onError={()=>loseImage(true)}/>}
+    {visible&&doc&&<iframe title={name+' · 在线预览'} sandbox="allow-scripts" referrerPolicy="no-referrer"
+      allow={permissions} srcDoc={doc} onLoad={()=>setReady(true)}
+      style={{width:100/scale+'%',height:100/scale+'%',transform:'scale('+scale+')'}}/>}
+    {problem&&(!compact||!cover)&&<div className="preview-issue" role="status">
+      <span>{image&&!lostImage?'暂时显示封面':compact?'预览暂不可用':'预览资源载入失败'}</span>
+      {!compact&&<button onClick={()=>{fail(false);loseImage(false);setReady(false);retry(n=>n+1)}}>重试</button>}
+    </div>}
+  </div>
+}
+
+export function PreviewFrame(props:Frame) {
+  const {id,name,speed,color,scale=1,compact,fixed}=props
   const query=new URLSearchParams()
   if(speed) query.set('speed',String(speed))
   if(color) query.set('color',color)
@@ -13,7 +64,7 @@ export function PreviewFrame({id,name,speed,color,scale=1,compact,fixed}:Frame) 
   const ref=useRef<HTMLDivElement>(null)
   const [ratio,setRatio]=useState(scale)
   useEffect(()=>{
-    if(!fixed||!ref.current) return
+    if(!fixed||!ref.current)return
     const el=ref.current
     const sync=()=>setRatio(el.clientWidth/fixed||1)
     const ro=new ResizeObserver(sync)
@@ -21,14 +72,26 @@ export function PreviewFrame({id,name,speed,color,scale=1,compact,fixed}:Frame) 
     return ()=>ro.disconnect()
   },[fixed])
   const zoom=fixed?ratio:scale
+  if(online)return <div ref={ref} className="online-viewport">
+    <OnlineFrame key={url+props.snapshot} {...props} scale={zoom}/>
+  </div>
   return <div ref={ref} className={'frame '+(ready===url?'is-ready':'')} data-compact={compact}>
     {!compact&&ready!==url&&<span className="frame-loading">正在载入</span>}
     <iframe key={url} title={name+' · 本地预览'} sandbox="allow-scripts" referrerPolicy="no-referrer"
-      allow="camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'; payment 'none'; usb 'none'; serial 'none'; display-capture 'none'"
-      src={url} onLoad={()=>setReady(url)}
+      allow={permissions} src={url} onLoad={()=>setReady(url)}
       style={{width:100/zoom+'%',height:100/zoom+'%',transform:'scale('+zoom+')'}} />
   </div>
 }
+
+function SourceTile({item,open}:{item:Item,open:()=>void}){
+  if(!online)return <button className="source-tile" onClick={open}><Icon name="code" size={26}/><strong>仅源码</strong><span>查看缺少的资源</span></button>
+  return <button className="source-tile online-source" onClick={open} title={item.title}>
+    <span className="source-repo"><Icon name="code" size={16}/>{item.repo}</span>
+    <strong>{item.title}</strong>
+    <span>查看来源与实现 <Icon name="arrow" size={13}/></span>
+  </button>
+}
+
 function nameParts(item:Item){
   const [first,...extra]=item.title.split(' · ')
   if(extra.length&&/[\u3400-\u9fff]/.test(first)) return [first,extra.join(' · ')]
@@ -64,9 +127,13 @@ export function Gallery({items,snapshot,blocked,onOpen,bookmarks,onSave,format='
   },[active])
   return <div ref={region} className={'tiles '+format+(dense?' dense':'')}>
     {items.map((it,index)=>{
-      const usable=it.preview!=='源码',live=usable&&(it.preview!=='静态'||it.repo==='DavidHDev/react-bits'||it.repo==='uiverse-io/galaxy')
+      const usable=it.preview!=='源码'&&!(online&&it.posterOnly&&fallback[it.variant])
+      const live=usable&&!it.posterOnly&&(it.preview!=='静态'||it.repo==='DavidHDev/react-bits'||it.repo==='uiverse-io/galaxy')
+      const poster=(!online||it.cover||it.posterOnly)&&!fallback[it.variant]
       const selected=bookmarks.includes(it.id)
-      const playing=!blocked&&usable&&((live&&active===it.id)||fallback[it.variant])
+      const costly=it.repo==='paper-design/shaders'||it.repo==='heygen-com/hyperframes'
+      const defer=online&&!poster&&costly&&index>=4&&active!==it.id
+      const playing=!blocked&&usable&&!defer&&((live&&active===it.id)||!poster)
       const open=()=>onOpen(it.id)
       const [title,subtitle]=nameParts(it)
       const stamp=String(offset+index+1).padStart(2,'0')
@@ -77,13 +144,17 @@ export function Gallery({items,snapshot,blocked,onOpen,bookmarks,onSave,format='
           onPointerDown={e=>{if(live&&e.pointerType==='touch')set(it.id)}}
           onKeyDown={e=>{if(e.key==='Escape')set('')}}>
           {usable ? <>
-            {!fallback[it.variant]&&<img alt={it.title+' · 预览图'} draggable={false} loading="eager" decoding="async"
-             className="poster" src={'/cover/'+it.variant+'?v='+snapshot+'-3'}
+            {poster&&<img alt={it.title+' · 预览图'} draggable={false} loading={online?'lazy':'eager'} decoding="async"
+             className="poster" src={online?coverUrl(it.variant,snapshot):'/cover/'+it.variant+'?v='+snapshot+'-3'}
              onError={()=>missing(old=>({...old,[it.variant]:true}))}/>}
-            {playing&&<PreviewFrame id={it.variant} name={it.title} fixed={format==='pages'?1200:480} compact/>}
+            {defer&&<button className="source-tile online-source" onClick={open}>
+              <Icon name={previewIcons[it.preview]} size={24}/><strong>{it.title}</strong><span>展开预览</span>
+            </button>}
+            {playing&&<PreviewFrame id={it.variant} name={it.title} fixed={format==='pages'?1200:480}
+              snapshot={snapshot} cover={!!poster} compact/>}
             {!live&&<button className="see" onClick={open} aria-label={'展开预览 · '+it.title}/>}
             {format==='board'&&<span className="stamp">{stamp} · {label[it.preview]}</span>}
-          </>:<button className="source-tile" onClick={open}><Icon name="code" size={26}/><strong>仅源码</strong><span>查看缺少的资源</span></button>}
+          </>:<SourceTile item={it} open={open}/>}
           <div className="tile-actions">
             <button aria-label={selected?'取消收藏':'收藏素材'} aria-pressed={selected} onClick={()=>onSave(it.id)} title={selected?'取消收藏':'收藏素材'}><Icon name="bookmark" size={15}/></button>
             <button aria-label={'查看详情 · '+it.title} title="查看详情" onClick={open}><Icon name="expand" size={15}/></button>

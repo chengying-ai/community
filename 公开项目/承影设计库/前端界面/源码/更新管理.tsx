@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
-import {Stats,format,repoUrl,useRequest} from './接口'
+import {Stats,format,github,repoUrl,useRequest} from './接口'
+import {online} from './在线数据'
 import {Icon} from './符号'
 import {desktop} from './窗口'
 
@@ -50,7 +51,7 @@ export function useUpdates(open:boolean,snapshot:string|undefined,onVersion:(val
     setAttempt(i=>i+1)
   }
   useEffect(()=>{
-    if(!active||sending)return
+    if(online||!active||sending)return
     const controller=new AbortController()
     let timer=0
     async function read(){
@@ -81,7 +82,7 @@ export function useUpdates(open:boolean,snapshot:string|undefined,onVersion:(val
   },[active,open,sending,attempt,snapshot,onVersion])
   // 未打开面板时只查当前索引。发现切换后再确认同步事务已经提交。
   useEffect(()=>{
-    if(active||!snapshot||sending)return
+    if(online||active||!snapshot||sending)return
     const controller=new AbortController()
     async function check(){
       if(document.hidden)return
@@ -94,7 +95,7 @@ export function useUpdates(open:boolean,snapshot:string|undefined,onVersion:(val
     document.addEventListener('visibilitychange',check)
     return ()=>{controller.abort();clearInterval(timer);document.removeEventListener('visibilitychange',check)}
   },[active,snapshot,sending])
-  const disabled=loading||!!sending||!!readError||busy
+  const disabled=online||loading||!!sending||!!readError||busy
   async function submit(action:Action){
     if(disabled)return false
     setSending(action)
@@ -129,14 +130,57 @@ function Sources({index}:{index:Index}){
     })}
   </ul>
 }
+function Links(){
+  return <div className="online-links">
+    <a href="https://github.com/chengying-ai/community/releases/tag/承影设计库-v1.4.0" target="_blank" rel="noopener noreferrer">下载桌面版 <Icon name="diagonal" size={13}/></a>
+    <a href="https://github.com/chengying-ai/community/tree/main/公开项目/承影设计库" target="_blank" rel="noopener noreferrer">查看源码 <Icon name="diagonal" size={13}/></a>
+    <a href="./来源声明.txt" target="_blank" rel="noopener noreferrer">许可与归属 <Icon name="diagonal" size={13}/></a>
+  </div>
+}
 function Help({stats}:{stats?:Stats}){
   return <div className="guide">
     <p>在组件、应用和创意之间切换。按 / 搜索，点卡片右上角的书签，收藏到{desktop?'桌面版':'当前浏览器'}。</p>
     <p>移入卡片看动效或试用控件。点标题或放大图标，查看不同实现、源码和使用许可。无法预览的素材会注明原因。</p>
-    <p>点顶栏的来源数量查看 GitHub 仓库。点搜索左侧的双箭头，立即更新素材、调整自动检查频率，或回滚到本地快照。</p>
+    {online?<><p>点顶栏的来源数量，直达各个 GitHub 仓库。部分素材仅展示静态参考或原作链接，请按原作者许可使用。</p>
+      <p>在线版每周自动检查更新。点搜索左侧的双箭头，查看最新同步时间和各仓库版本。需要离线使用、手动同步或回滚时，请下载桌面版。</p>
+      <Links/></>:<p>点顶栏的来源数量查看 GitHub 仓库。点搜索左侧的双箭头，立即更新素材、调整自动检查频率，或回滚到本地快照。</p>}
     {desktop&&<p>拖动顶栏空白处移动窗口，双击可最大化或还原。</p>}
-    <div className="local-line"><i className="signal"/>{stats?format(stats.total)+' 项素材 · '+format(stats.previewable||0)+' 项可预览 · '+stats.repos.length+' 个来源':'正在连接本地索引'}</div>
+    <div className="local-line"><i className="signal"/>{stats?format(stats.total)+' 项素材 · '+format(stats.previewable||0)+' 项可预览 · '+stats.repos.length+' 个来源':online?'正在加载素材…':'正在连接本地索引'}</div>
   </div>
+}
+
+type SiteUpdate={snapshot:string,updated:string,repos:{name:string,count:number,commit:string}[]}
+function OnlineUpdates({stats}:{stats?:Stats}){
+  const {data,error,retry}=useRequest<SiteUpdate>('/api/updates')
+  if(error)return <div className="error" role="alert">{error}<button onClick={retry}>重试</button></div>
+  if(!data)return <p role="status" className="loading">正在读取最新版本…</p>
+  const newer=stats&&data.snapshot!==stats.snapshot
+  return <>
+    <div className="sync-overview">
+      <div role="status">
+        <h3>{newer?'有新版本可用':'在线版每周自动更新'}</h3>
+        <p>周一 05:23（北京时间）计划检查全部来源</p>
+      </div>
+      <button className={newer?'primary':'secondary'} onClick={()=>location.reload()}>
+        <Icon name="refresh" size={16}/>{newer?'载入新版本':'刷新页面'}
+      </button>
+    </div>
+    <dl className="sync-metrics">
+      <div><dt>收录仓库</dt><dd>{format(data.repos.length)}</dd></div>
+      <div><dt>当前素材</dt><dd>{stats?format(stats.total):'—'}</dd></div>
+      <div><dt>最近同步</dt><dd>{date(data.updated)}</dd></div>
+    </dl>
+    <Links/>
+    <table className="repo-status">
+      <thead><tr><th>仓库</th><th>收录提交</th><th>素材</th><th>状态</th></tr></thead>
+      <tbody>{data.repos.map(row=><tr key={row.name}>
+        <th scope="row"><a href={repoUrl(row.name)} target="_blank" rel="noopener noreferrer">{row.name}</a></th>
+        <td><a href={github(row.name,row.commit)} target="_blank" rel="noopener noreferrer"><code title={row.commit}>{row.commit.slice(0,8)}</code></a></td>
+        <td>{format(row.count)}</td>
+        <td>{row.count?'已收录':'暂无素材'}</td>
+      </tr>)}</tbody>
+    </table>
+  </>
 }
 
 function Rollback({data,updates,back}:{data:Update,updates:Controller,back:()=>void}){
@@ -239,7 +283,8 @@ export function LibraryPanel({panel,close,index,updates}:{panel:Panel,close:()=>
         <button className="icon" aria-label={'关闭'+title} title="关闭 · Esc" onClick={close}><Icon name="close" size={20}/></button>
       </header>
       <div className="panel-scroll">
-        {panel==='help'?<Help stats={index.data}/>:panel==='sources'?<Sources index={index}/>:<Updates updates={updates}/>}
+        {panel==='help'?<Help stats={index.data}/>:panel==='sources'?<Sources index={index}/>:
+          online?<OnlineUpdates stats={index.data}/>:<Updates updates={updates}/>}
       </div>
     </div>
   </dialog>

@@ -12,7 +12,9 @@ KNOWN_IDS = {item['oid']:item['reason'] for rows in RESTRICTED.values() for item
 ENV = {k:v for k,v in os.environ.items() if not k.upper().startswith('GIT_')}
 ENV.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT='0',
            GIT_LFS_SKIP_SMUDGE='1', GIT_NO_LAZY_FETCH='1')
-GIT = ['git','-c','http.sslBackend=openssl','-c','http.version=HTTP/1.1',
+# Git for Windows 使用 OpenSSL；Linux 发行版的 Git 可能仅编入 GnuTLS，沿用其默认后端。
+TLS = ['-c','http.sslBackend=openssl'] if os.name=='nt' else []
+GIT = ['git',*TLS,'-c','http.version=HTTP/1.1',
        '-c','core.hooksPath='+str(DIR/'禁用钩子'),'-c','core.longpaths=true',
        '-c','fetch.recurseSubmodules=false','-c','protocol.allow=never',
        '-c','protocol.https.allow=always','-c','credential.helper=','-c','gc.auto=0']

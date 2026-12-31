@@ -11,6 +11,7 @@ import './画廊.css'
 import {HistoryTools, WindowTools, useDesktop, desktop} from './窗口'
 import './窗口.css'
 import {Panel,LibraryPanel,useUpdates} from './更新管理'
+import {online,readOnline} from './在线数据'
 import './更新管理.css'
 const brandIcon=new URL('./标记.svg',import.meta.url).href
 
@@ -21,12 +22,20 @@ const intros=[
   ['一张工作台，','看清整套流程。','从数据分析到日程管理，打开应用，看看信息如何组织。'],
   ['打开它，','看看另一种表达。','浏览品牌站、作品集与产品页面的版式和细节。']
 ]
-const featured=[
+// 在线版优先选用可公开展示、支持交互的实现。缺少预览时按分区补选。
+const featured=online ? [
+  ['9c329363b6190efec8212c34','04f18041bbbc6dd7b3fa4056','8a10b40b091f10f01e343084','e6c79a54c7021cb8b48f1663',
+   'c3db0f6fa941e25cc4047aa4','00cb4c4c10c21182d1fcda1d','b57db91c9426be432f7d1103','035115304d9748ef75f57252'],
+  ['33b1bebd85ff500795f5f0a7','1553ce2a23a913dc8c11db9d','0b748d5bee009422dd5cb31a','130b675cc110dc5b14f17b87',
+   '6d4f0f53d3b5e4f71f66ff91','635ffb12b41d29336edd2073'],
+  ['850d90b4a2fefcac5c58bf5e','d5cacaff7f850e5ee126e323','acf1438dcddaf1a756168c47','ad742e763ce109495eeebb83']
+] : [
   ['e80e7c3fbcb725ff9e7ce3fd','7c2b4e00ea39eda51836db7b','2b2927381464ed01a4fff1c1','bbc03d723edcfa3aed0b8e9d','eec442c547b6b0a779c98ebb','6d833dee426a1c8f5437b5c1','a97018a60306aa021b29b90c','b373c4c5a9437b84a9be7fc7'],
   ['d5839f82f190ca3431abf09d','552f4ea9b5db25676681f5cf','ec9ed546fb7e0704057f6f3d','8e0439a53fd85e7cf3c06d9c','33b1bebd85ff500795f5f0a7','a5444f4c7813c4eaaaa5e6c3'],
   ['6406e67e03aa9bba29f691af','b8837107fd2296123c56127f','850d90b4a2fefcac5c58bf5e','acf1438dcddaf1a756168c47']
 ]
-const picks=['9c329363b6190efec8212c34','4c72a1c941ae2aa506d2584c','3d21387d24e376d8154c2faa','9568076fe4741f3b28af6775']
+const picks=online ? ['035115304d9748ef75f57252','199798dc6ea8ba8f6ecf9ab2','3d21387d24e376d8154c2faa','9568076fe4741f3b28af6775']
+  : ['9c329363b6190efec8212c34','4c72a1c941ae2aa506d2584c','3d21387d24e376d8154c2faa','9568076fe4741f3b28af6775']
 const none:Item[]=[]
 const bookmarkKey='承影设计库.收藏'
 function favorites(){
@@ -92,17 +101,24 @@ function Switch({stats,mode,choose}:{stats?:Stats,mode:number,choose:(s:string)=
   </div>
 }
 function useSelection(ids:string[],revision:string,homeSection?:string){
-  const request=useRequest<Results>(ids.length?'/api/search?limit=100&ids='+ids.slice(0,100).join(','):'',false,revision)
+  const request=useRequest<Results>(ids.length?'/api/search?limit=100&ids='+ids.slice(0,100).join(',')+(online?'&featured=1':''):'',false,revision)
   const selected=useMemo(()=>(request.data?.items||none).filter(r=>r.preview!=='源码')
     .sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id)),[request.data,ids])
   // 在新安装和旧快照上，当前分区可能未收录首页推荐的实现。
   const supplement=useRequest<Results>(homeSection&&request.data&&selected.length<ids.length?
     '/api/search?'+new URLSearchParams({section:homeSection,limit:String(pageSize)}):'',false,revision)
-  return useMemo(()=>{
+  const items=useMemo(()=>{
     if(!supplement.data)return selected
     const available=supplement.data.items.filter(r=>r.preview!=='源码'&&!ids.includes(r.id))
-    return [...selected,...available].slice(0,ids.length)
-  },[supplement.data,selected,ids])
+    const cards=[...selected,...available]
+    if(online&&homeSection&&homeSection!=='组件'&&cards.length<ids.length){
+      // 部分分区只有条目和来源，仍然提供直达详情的入口。
+      cards.push(...supplement.data.items.filter(r=>r.preview==='源码'))
+    }
+    return cards.slice(0,ids.length)
+  },[supplement.data,selected,ids,homeSection])
+  const pending=request.data&&selected.length<ids.length&&homeSection?supplement:request
+  return {items,error:pending.error,retry:pending.retry,loading:!pending.error&&!pending.data}
 }
 function App(){
   const [route,setRoute]=useState(readRoute)
@@ -129,8 +145,9 @@ function App(){
     const ctrl=new AbortController()
     const filters=[...Object.keys(categoryIcons).map(k=>['category',k]),...Object.keys(label).map(k=>['preview',k])]
     Promise.all(filters.map(async ([key,val])=>{
-      const res=await fetch('/api/search?'+new URLSearchParams({section,[key]:val,limit:'1'}),{signal:ctrl.signal})
-      return [section+val,(await res.json()).total]
+      const url='/api/search?'+new URLSearchParams({section,[key]:val,limit:'1'})
+      const data=online?await readOnline<Results>(url,ctrl.signal):await (await fetch(url,{signal:ctrl.signal})).json()
+      return [section+val,data.total]
     })).then(rows=>{if(!ctrl.signal.aborted)setCounts(Object.fromEntries(rows))}).catch(()=>{})
     return ()=>ctrl.abort()
   },[section,home,liked,stats?.snapshot])
@@ -139,7 +156,8 @@ function App(){
   const listing=searchUrl(route)
   const savedPage=saved.slice().reverse().slice((route.page-1)*pageSize,route.page*pageSize)
   const results=useRequest<Results>(home?'':liked?(!savedPage.length?'':'/api/search?'+new URLSearchParams({ids:savedPage.join(','),limit:String(pageSize)})):listing,false,revision)
-  const hot=useSelection(home?featured[mode]:!filtered&&route.page===1&&!liked&&!pages?picks:[],revision,home?section:undefined)
+  const selection=useSelection(home?featured[mode]:!filtered&&route.page===1&&!liked&&!pages?picks:[],revision,home?section:undefined)
+  const hot=selection.items
   const items=home?hot:results.data?.items||none
   const count=liked?saved.length:results.data?.total
   const at=items.findIndex(x=>x.id===route.id)
@@ -161,7 +179,7 @@ function App(){
     store(list);try{localStorage.setItem(bookmarkKey,JSON.stringify(list))}catch{}
   }
   function focusSearch(){
-    if(home||liked)go('library','组件')
+    if(home||liked)go('library',home?section:'组件')
     requestAnimationFrame(()=>{if(innerWidth<=940)setMenu(true);requestAnimationFrame(()=>input.current?.focus())})
   }
   useEffect(()=>{
@@ -190,7 +208,7 @@ function App(){
   </div>
   const navrow=(name:string,num:number,selected:boolean,action:()=>void)=>
     <button key={name} className="nav-row" aria-pressed={selected} onClick={action}><span>{name}</span><small>{format(num)}</small></button>
-  return <div className={'app'+(dark?' night':'')}>
+  return <div className={'app'+(dark?' night':'')+(online?' online':'')}>
     <header className="bar">
       <div className="bar-inner">
         <div className="brand-cluster">
@@ -232,8 +250,10 @@ function App(){
         </div>
       </section>
       <section className={'showcase'+(pages?' spread':'')}>
-        <div className="windowbar"><div><i/><i/><i/></div><span><b/>实时</span></div>
+        <div className="windowbar"><div><i/><i/><i/></div><span><b/>{online?'在线精选':'实时'}</span></div>
         {hot.length?<Gallery {...gallery} items={hot} format="board"/>:
+          online&&selection.error?<div className="board-error" role="alert">{selection.error}<button onClick={selection.retry}>重新载入</button></div>:
+          online&&selection.loading?<p className="board-empty" role="status">正在载入{section}…</p>:
           <button className="board-empty" onClick={()=>go('library')}>查看{section}列表与源码<Icon name="arrow"/></button>}
       </section>
       <div className="bottom-links">
@@ -250,7 +270,7 @@ function App(){
           {(Object.keys(label) as Preview[]).map(k=>navrow(label[k],counts[section+k]??stats?.previews.find(n=>n.name===k)?.count??0,route.preview===k,()=>filter({preview:route.preview===k?'':k})))}
           <h3>筛选</h3>{filters}
           <button className="coverage" aria-haspopup="dialog" onClick={()=>setPanel('help')}>
-            <span className="signal"/>离线预览 <strong>{stats?.previewable!=null?(100*stats.previewable/stats.total).toFixed(2)+'%':'–'}</strong>
+            <span className="signal"/>{online?'在线预览':'离线预览'} <strong>{stats?.previewable!=null?(100*stats.previewable/stats.total).toFixed(2)+'%':'–'}</strong>
           </button>
         </aside>
       </>}
@@ -271,12 +291,15 @@ function App(){
         {results.error?<div className="error">{results.error}<button onClick={results.retry}>重试</button></div>
         :items.length?<Gallery {...gallery} items={items} offset={(route.page-1)*pageSize} format={pages?'pages':'gallery'} dense={dense&&!pages}/>
         :count===0?<div className="nothing"><h2>{liked?'还没有收藏':'没有符合条件的素材'}</h2><p>{liked?'点卡片右上角的书签，把常用素材留在这里。':'请换个关键词，或清除筛选。'}</p>
-        <button className="plain" onClick={()=>go('library','组件')}>浏览组件</button></div>:<p className="loading">正在读取本地索引…</p>}
-        {items.length>0&&<Pager page={route.page} total={count||0} turn={page=>navigate({...route,page})}/>}
+        <button className="plain" onClick={()=>go('library','组件')}>浏览组件</button></div>
+        :results.data||(liked&&!savedPage.length)?<div className="nothing"><h2>本页暂无可用素材</h2>
+          <p>{liked?'收藏的素材可能已从当前版本移除。':'请尝试其他页码或清除筛选。'}</p></div>
+        :<p className="loading" role="status">{online?'正在加载素材…':'正在读取本地索引…'}</p>}
+        {!!count&&<Pager page={route.page} total={count} turn={page=>navigate({...route,page})}/>}
       </section>
     </main>}
     {panel&&<LibraryPanel panel={panel} close={()=>setPanel(null)} index={index} updates={updates}/>}
-    {route.id&&<DetailView key={revision} id={route.id} close={close} open={open} tag={tag=>filter({tag})} preferred={items[at]?.variant}
+    {route.id&&<DetailView key={revision} id={route.id} snapshot={stats?.snapshot} close={close} open={open} tag={tag=>filter({tag})} preferred={items[at]?.variant}
       before={at>0?items[at-1].id:undefined} after={at>=0?items[at+1]?.id:undefined}/>}
   </div>
 }

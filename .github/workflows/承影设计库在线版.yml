@@ -1,0 +1,64 @@
+name: 承影设计库在线版
+
+on:
+  # 每周一 05:23（北京时间）。所有 18 个来源都通过后才会替换站点。
+  schedule:
+    - cron: '23 21 * * 0'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: community-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'chengying-ai/community' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: 公开项目/承影设计库
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: 安装锁定依赖并构建在线界面
+        run: |
+          for module in 前端界面 预览工坊 素材适配器/样式; do
+            (cd "$module" && npm ci --ignore-scripts --no-audit --no-fund)
+          done
+          cd 前端界面
+          npm run build -- --mode online --base=/community/design/
+      - name: 编译 Rust 索引引擎
+        run: cargo build --manifest-path 核心引擎/Cargo.toml --bin design-library --release --locked
+      - name: 检查所有来源并重建素材索引
+        run: python -I -B -X utf8 维护工具/构建在线数据.py
+      - name: 导出在线素材并核对站点
+        run: python -I -B -X utf8 维护工具/生成在线站点.py --output "$RUNNER_TEMP/站点"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/站点
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: https://chengying-ai.github.io/community/design/
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

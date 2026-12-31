@@ -4,6 +4,7 @@ import {Detail, Implementation, github, label, sourceUrl, useRequest} from './�
 import {Icon, previewIcons} from './符号'
 import {PreviewFrame} from './预览'
 import {darkCanvas} from './深色画布'
+import {online} from './在线数据'
 
 function Clipboard({value, title}: {value:string, title:string}){
   const [notice, setNotice] = useState('')
@@ -30,8 +31,9 @@ function Clipboard({value, title}: {value:string, title:string}){
 function Source({item}:{item:Implementation}) {
   const files = [...new Set([item.entry, ...item.files].filter(Boolean))]
   const [file,setFile] = useState(files[0])
-  const {data, error,retry} = useRequest<string>(file ? sourceUrl(item.id, file) : '',true)
   const limited = item.group!=='宽松开源' || item.license.group!=='宽松开源'
+  const upstream=online&&file?github(item.repo,item.commit,file):undefined
+  const {data, error,retry} = useRequest<string>(file&&!(online&&limited) ? sourceUrl(item.id, file) : '',true)
   return <div className="source">
     <div className="file-bar">
       <label title={file}><Icon name="code"/>
@@ -41,13 +43,23 @@ function Source({item}:{item:Implementation}) {
       </label>
       {!limited && data && <Clipboard value={data} title="复制源码"/>}
     </div>
-    {limited && <p className="reference"><Icon name="balance"/>{item.group || '授权未确认'}，仅供私人参考。使用前请核对当前实现的授权条件。</p>}
+    {limited && <p className="reference"><Icon name="balance"/>{item.group || '授权未确认'}，使用前请核对当前实现的授权条件。</p>}
     {!file ? <p className="empty-text">没有可读取的源码文件。</p>
+      : online&&(limited||error)?<div className="upstream-source">
+        <Icon name="code" size={30}/>
+        <strong>{limited?'请在原仓库查看源码':'源码暂时无法加载'}</strong>
+        <p>{item.repo} · {item.commit.slice(0,8)}</p>
+        <code>{file}</code>
+        <div>
+          {error&&<button onClick={retry}>重试</button>}
+          {upstream&&<a href={upstream} target="_blank" rel="noopener noreferrer">在 GitHub 查看 <Icon name="send" size={15}/></a>}
+        </div>
+      </div>
       : error ? <div className="error">{error}<button onClick={retry}>重试</button></div>
       : <pre key={file} tabIndex={0} aria-label="素材源码"><code>{data===undefined ? '正在读取源码…' : data || '文件为空。'}</code></pre>}
   </div>
 }
-function Stage({implementation:impl}:{implementation:Implementation}){
+function Stage({implementation:impl,snapshot}:{implementation:Implementation,snapshot?:string}){
   const [speed, setSpeed] = useState(1)
   const [color, setColor] = useState('')
   const [zoom, setZoom] = useState(100)
@@ -61,22 +73,25 @@ function Stage({implementation:impl}:{implementation:Implementation}){
     return ()=>document.removeEventListener('visibilitychange',sync)
   },[])
   const still = impl.preview==='静态'
+  const poster=online&&impl.posterOnly
   return <>
     <div className={'workspace-canvas'+ (dark?' black':'')}>
-      {visible && !paused ? <PreviewFrame key={restart} id={impl.id} name={impl.label} scale={zoom/100} speed={speed} color={color}/>
+      {visible && !paused ? <PreviewFrame key={restart} id={impl.id} name={impl.label} scale={zoom/100} speed={speed} color={color}
+        posterOnly={impl.posterOnly} cover={impl.cover} snapshot={snapshot}/>
       : <button className="load" onClick={()=>setPaused(false)}><span className="play"><Icon name="play"/></span>重新载入</button>}
     </div>
     <div className="params">
       <label>缩放<input type="range" min="40" max="175" step="5" value={zoom} onChange={e=>setZoom(+e.target.value)}/><output>{zoom}%</output></label>
-      {!still && <label>速度<select aria-label="播放速度" value={speed} onChange={e=>setSpeed(+e.target.value)}>
+      {!still&&!poster && <label>速度<select aria-label="播放速度" value={speed} onChange={e=>setSpeed(+e.target.value)}>
         {[.25,.5,.75,1,1.5,2,3].map(n=><option key={n} value={n}>{n}×</option>)}
       </select></label>}
-      <label>颜色<input aria-label="强调色" type="color" value={color||'#c8994d'} onChange={e=>setColor(e.target.value)}/></label>
+      {!poster&&<label>颜色<input aria-label="强调色" type="color" value={color||'#c8994d'} onChange={e=>setColor(e.target.value)}/></label>}
       <button onClick={()=>setDark(!dark)} title="切换透明画布底色"><Icon name={dark?'sun':'moon'} size={15}/>底色</button>
       <button onClick={()=>{setZoom(100);setSpeed(1);setColor('');setDark(darkCanvas.has(impl.id));setRestart(n=>n+1);setPaused(false)}}><Icon name="refresh" size={15}/>重置</button>
-      {!still && <button onClick={()=>setPaused(!paused)} title={paused?'重新载入':'停止并释放此预览'}><Icon name={paused?'play':'pause'} size={15}/>{paused?'载入':'停止'}</button>}
+      {!still&&!poster && <button onClick={()=>setPaused(!paused)} title={paused?'重新载入':'停止并释放此预览'}><Icon name={paused?'play':'pause'} size={15}/>{paused?'载入':'停止'}</button>}
     </div>
-    <p className="param-note">缩放会调整预览视口。底色仅透过透明区域显示，{still?'颜色':'速度与颜色'}仅对支持相应参数的实现生效。</p>
+    <p className="param-note">{poster?'在线版仅提供静态参考图。可以缩放查看细节，或在原仓库查看完整实现。':
+      <>缩放会调整预览视口。底色仅透过透明区域显示，{still?'颜色':'速度与颜色'}仅对支持相应参数的实现生效。</>}</p>
   </>
 }
 function Origin({item}:{item:Implementation}){
@@ -94,7 +109,7 @@ function Origin({item}:{item:Implementation}){
       </dl>
       {law.notes && <p>{law.notes}</p>}
       <p>依赖与媒体素材需分别核对使用许可。</p>
-      {law.text && <details><summary>查看本地许可原文</summary><pre>{law.text}</pre></details>}
+      {law.text && <details><summary>{online?'查看许可原文':'查看本地许可原文'}</summary><pre>{law.text}</pre></details>}
       {law.path && url && <a href={url} target="_blank" rel="noopener noreferrer">上游许可原文 <Icon name="send" size={13}/></a>}
     </section>
     <section className="facts">
@@ -112,8 +127,8 @@ function Origin({item}:{item:Implementation}){
     </section>
   </>
 }
-type Actions = {open:(id:string)=>void, tag:(value:string)=>void}
-function Session({data,open,tag,preferred}: {data:Detail,preferred?:string} & Actions) {
+type Actions = {open:(id:string)=>void, tag:(value:string)=>void, snapshot?:string}
+function Session({data,open,tag,preferred,snapshot}: {data:Detail,preferred?:string} & Actions) {
   const [choice, setChoice] = useState('')
   const impl = data.implementations.find(i=>i.id===(choice||preferred||data.variant))||data.implementations[0]
   const [tab,setTab] = useState<'preview'|'source'>('preview')
@@ -127,7 +142,7 @@ function Session({data,open,tag,preferred}: {data:Detail,preferred?:string} & Ac
         <button aria-pressed={!show} onClick={()=>setTab('source')}><Icon name="code"/>源码</button>
         <span><Icon name={previewIcons[impl.preview]} size={14}/>{label[impl.preview]}</span>
       </div>
-      {show ? <Stage key={impl.id} implementation={impl}/> : <Source key={impl.id} item={impl}/>}
+      {show ? <Stage key={impl.id} implementation={impl} snapshot={snapshot}/> : <Source key={impl.id} item={impl}/>}
     </section>
     <aside className="inspector">
       {data.description && <p className="description">{data.description}</p>}
@@ -151,7 +166,7 @@ function Session({data,open,tag,preferred}: {data:Detail,preferred?:string} & Ac
   </div>
 }
 type DetailProps = Actions & {id:string, close:()=>void, before?:string, after?:string, preferred?:string}
-export function DetailView({id,close,open,tag,before,after,preferred}:DetailProps){
+export function DetailView({id,close,open,tag,before,after,preferred,snapshot}:DetailProps){
   const dialog = useRef<HTMLDialogElement>(null)
   const {data,error,retry} = useRequest<Detail>('/api/item/'+encodeURIComponent(id))
   useEffect(()=>{
@@ -173,7 +188,7 @@ export function DetailView({id,close,open,tag,before,after,preferred}:DetailProp
         <WindowTools/>
       </header>
       {error ? <div className="error">{error}<button onClick={retry}>重试</button></div> :
-      data ? <Session key={id} data={data} open={open} tag={tag} preferred={preferred}/> : <div className="loading">正在读取素材…</div>}
+      data ? <Session key={id} data={data} open={open} tag={tag} preferred={preferred} snapshot={snapshot}/> : <div className="loading">正在读取素材…</div>}
     </div>
   </dialog>
 }

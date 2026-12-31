@@ -1,4 +1,5 @@
 import {useEffect, useState} from 'react'
+import {online, readOnline} from './在线数据'
 
 export type Counted = {name: string, count: number}
 export type Stats = {
@@ -8,7 +9,7 @@ export type Stats = {
 export type Preview = '交互' | '播放' | '静态' | '源码'
 export type Item = {
   id: string, variant: string, title: string, description: string, category: string, tags: string[]
-  repo: string, group: string, preview: Preview, variants: number, entry: string, excerpt?: string
+  repo: string, group: string, preview: Preview, variants: number, entry: string, excerpt?: string, cover?:boolean, posterOnly?:boolean
 }
 export type License = {
   name: string, group: string, path: string, attribution: string, commercial: string,
@@ -17,7 +18,7 @@ export type License = {
 export type Implementation = {
   id: string, label: string, repo: string, commit: string, entry: string, group: string,
   preview: Preview, license: License, dependencies: string[], reason: string, hash: string,
-  files: string[], evidence?:string, rule?:string
+  files: string[], evidence?:string, rule?:string, cover?:boolean, posterOnly?:boolean
 }
 export type Detail = Item & {
   implementations: Implementation[], similar: {id: string, title: string, reason: string}[]
@@ -68,16 +69,21 @@ export function useRequest<T>(url: string, plain = false, revision?:string) {
   useEffect(() => {
     if(!url) return
     const controller = new AbortController()
-    const timer = window.setTimeout(()=> controller.abort('timeout'), 18000)
+    const timer = window.setTimeout(()=> controller.abort('timeout'), online ? 30000 : 18000)
     async function load(){
       try{
+        if(online){
+          const data = await readOnline<T>(url,controller.signal)
+          if(!controller.signal.aborted) setState({url,data})
+          return
+        }
         const res = await fetch(url, {signal: controller.signal, cache:'no-cache', redirect:'error', credentials:'omit'})
         if(!res.ok) throw Error(res.status===404 ? '索引里没有这条记录，可能已切换版本。' : '服务返回错误 ' + res.status)
         const data = plain ? await res.text() : await res.json()
         if(!controller.signal.aborted) setState({url, data})
       }catch(e){
-        if(controller.signal.reason==='timeout') setState({url, error:'本地服务响应超时。'})
-        else if(!controller.signal.aborted) setState({url, error: e instanceof TypeError ? '请检查本地设计库服务是否正在运行。' : (e as Error).message})
+        if(controller.signal.reason==='timeout') setState({url, error:online?'网络响应超时，请稍后重试。':'本地服务响应超时。'})
+        else if(!controller.signal.aborted) setState({url, error: e instanceof TypeError ? (online?'网络连接失败，请稍后重试。':'请检查本地设计库服务是否正在运行。') : (e as Error).message})
       }finally{ clearTimeout(timer) }
     }
     void load()
